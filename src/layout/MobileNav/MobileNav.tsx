@@ -13,7 +13,7 @@ export interface MobileNavProps {
   slots?: number;
 }
 
-const slotClass = "flex flex-col items-center gap-[3px] px-2 py-[3px] text-[8px]";
+const slotClass = "flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl px-0.5 py-1 text-[10px] font-medium max-[360px]:text-[9px]";
 
 export default function MobileNav({ items: itemsProp, slots = MOBILE_NAV_SLOTS }: MobileNavProps) {
   const { t } = useTranslation();
@@ -33,13 +33,13 @@ export default function MobileNav({ items: itemsProp, slots = MOBILE_NAV_SLOTS }
   return (
     <nav
       aria-label={t("nav.mobile")}
-      className="fixed inset-x-0 bottom-0 z-30 hidden h-[65px] justify-around border-t border-border bg-surface px-1 py-1.5 max-[800px]:flex"
+      className="fixed inset-x-0 bottom-0 z-30 hidden min-h-[65px] gap-0.5 border-t border-border bg-surface px-1 pt-1.5 pb-[calc(0.375rem+env(safe-area-inset-bottom))] max-[800px]:flex"
     >
       {visibleItems.map(({ labelKey, mobileLabelKey, path, icon: Icon }) => (
         <NavLink
           key={path}
           to={path}
-          className={({ isActive }) => `${slotClass} ${isActive ? "text-accent-dark" : "text-muted"}`}
+          className={({ isActive }) => `${slotClass} ${isActive ? "bg-accent-soft text-accent-dark" : "text-muted"}`}
         >
           <Icon size={18} aria-hidden="true" />
           <span>{t(mobileLabelKey ?? labelKey)}</span>
@@ -47,14 +47,14 @@ export default function MobileNav({ items: itemsProp, slots = MOBILE_NAV_SLOTS }
       ))}
 
       {hasOverflow && (
-        <div ref={moreRef} className="relative">
+        <div ref={moreRef} className="relative flex min-w-0 flex-1">
           <button
             type="button"
             aria-haspopup="menu"
             aria-expanded={moreOpen}
             data-active={overflowActive}
             onClick={() => setMoreOpen((open) => !open)}
-            className={`${slotClass} bg-transparent ${overflowActive || moreOpen ? "text-accent-dark" : "text-muted"}`}
+            className={`${slotClass} ${overflowActive || moreOpen ? "bg-accent-soft text-accent-dark" : "text-muted"}`}
           >
             <FiMoreHorizontal size={18} aria-hidden="true" />
             <span>{t("nav.more")}</span>
@@ -64,7 +64,7 @@ export default function MobileNav({ items: itemsProp, slots = MOBILE_NAV_SLOTS }
             <div
               role="menu"
               aria-label={t("nav.moreMenu")}
-              className="absolute bottom-[calc(100%+14px)] right-0 w-[210px] rounded-xl border border-border bg-surface p-[7px] shadow-card"
+              className="absolute bottom-[calc(100%+14px)] right-0 w-[min(210px,90vw)] rounded-xl border border-border bg-surface p-[7px] shadow-card"
             >
               {overflowItems.map(({ labelKey, path, icon: Icon, badgeKey }) => (
                 <NavLink

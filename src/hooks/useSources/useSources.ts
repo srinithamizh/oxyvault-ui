@@ -3,6 +3,7 @@ import type { Source, SourceInput } from "@/types/source";
 
 export interface SourcesContextValue {
   sources: Source[];
+  allSources: Source[];
   loading: boolean;
   error: "load" | "mutation" | null;
   reloadSources: () => Promise<void>;

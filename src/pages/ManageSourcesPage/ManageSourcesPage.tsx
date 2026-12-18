@@ -1,3 +1,4 @@
+import { Link } from "react-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FiCheck, FiEdit2, FiPlus, FiRefreshCw } from "react-icons/fi";
@@ -39,6 +40,10 @@ export default function ManageSourcesPage() {
         </div>
       </div>
 
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-surface-2 px-4 py-3 text-sm text-muted">
+        <span>Track loans and EMI payments in Credits / Debits.</span>
+        <Link to="/credits-debits" className="font-semibold text-accent-dark hover:underline">Manage loans →</Link>
+      </div>
       {error && (
         <div className="mb-3 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-danger-soft px-3 py-2.5">
           <p role="alert" className="text-[11px] text-danger">{t(error === "load" ? "sources.loadError" : "sources.mutationError")}</p>

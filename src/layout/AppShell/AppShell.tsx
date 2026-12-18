@@ -1,3 +1,4 @@
+import ScheduleGate from "@/pages/ScheduledPage/ScheduleGate";
 import { useState } from "react";
 import { Outlet, useLocation } from "react-router";
 import { useAuth } from "@/hooks/useAuth/useAuth";
@@ -12,12 +13,13 @@ export default function AppShell() {
   const { user } = useAuth();
   const { pathname } = useLocation();
   const [collapsed, setCollapsed] = useState(false);
-  const shouldLoadSharedData = pathname === "/dashboard" || pathname === "/reports";
+  const shouldLoadSharedData = pathname === "/dashboard" || pathname === "/reports" || pathname === "/scheduled";
 
   // The route guard keeps signed-out users out; this only narrows the type.
   if (!user) return null;
 
   return (
+    <ScheduleGate key={user.id}>
     <SourcesProvider shouldLoad={shouldLoadSharedData || pathname === "/settings/sources"}>
       <PaymentMethodsProvider shouldLoad={shouldLoadSharedData || pathname === "/settings/payment-methods"}>
         <TransactionCategoriesProvider
@@ -40,5 +42,6 @@ export default function AppShell() {
         </TransactionCategoriesProvider>
       </PaymentMethodsProvider>
     </SourcesProvider>
+    </ScheduleGate>
   );
 }

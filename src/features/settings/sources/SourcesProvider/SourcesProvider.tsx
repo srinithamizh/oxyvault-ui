@@ -16,10 +16,12 @@ export default function SourcesProvider({
   children,
   initialSources,
   shouldLoad = true,
+  autoCreateCash = true,
 }: {
   children: ReactNode;
   initialSources?: Source[];
   shouldLoad?: boolean;
+  autoCreateCash?: boolean;
 }) {
   const { user, isInitializing } = useAuth();
   const queryClient = useQueryClient();
@@ -29,7 +31,7 @@ export default function SourcesProvider({
     queryKey,
     queryFn: async () => {
       const sources = await getSources();
-      if (sources.some((source) => source.type === "cash")) return sources;
+      if (!autoCreateCash || sources.some((source) => source.type === "cash")) return sources;
       return [...sources, await createSource({ type: "cash", name: "Cash", balance: 0 })];
     },
     enabled: shouldLoad && !isInitializing && user !== null && Boolean(getAccessToken()),
@@ -137,8 +139,10 @@ export default function SourcesProvider({
     }
   };
 
+  const allSources = sourcesQuery.data ?? initialSources ?? [];
   const value: SourcesContextValue = {
-    sources: sourcesQuery.data ?? initialSources ?? [],
+    allSources,
+    sources: allSources.filter(source => source.type !== "loan"),
     loading: (user !== null && (isInitializing || sourcesQuery.isFetching)) && initialSources === undefined,
     error,
     reloadSources,

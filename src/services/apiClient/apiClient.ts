@@ -99,6 +99,7 @@ async function sendRequest<T>(path: string, options: RequestOptions): Promise<T>
 
   const data = await readBody(response);
   if (!response.ok || (expectedStatus !== undefined && response.status !== expectedStatus)) {
+    if (response.status === 423 && token) window.dispatchEvent(new Event("schedule-blocked"));
     if (response.status === 401 && token) onUnauthorized?.();
     throw new ApiError(response.status, data);
   }

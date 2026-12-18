@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { FiChevronLeft, FiChevronRight, FiShield } from "react-icons/fi";
+import { FiChevronLeft, FiChevronRight } from "react-icons/fi";
 import { NavLink } from "react-router";
 import { navItemsForRole } from "@/app/navigation";
 import Badge from "@/components/Badge/Badge";
@@ -68,21 +68,9 @@ export default function Sidebar({ collapsed, onToggle }: SidebarProps) {
       </nav>
 
       {!collapsed && (
-        <div className="mt-auto flex flex-col gap-1.5 rounded-[14px] border border-border bg-surface-2 p-3.5 text-xs">
-          <FiShield size={18} className="text-accent" aria-hidden="true" />
-          <strong>{t("sidebar.vaultHealth")}</strong>
-          <span className="text-muted">{t("sidebar.allSynced")}</span>
-          <div
-            role="progressbar"
-            aria-label={t("sidebar.vaultHealth")}
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuenow={92}
-            className="mt-[7px] h-1 overflow-hidden rounded-md bg-border"
-          >
-            <i className="block h-full w-[92%] rounded-md bg-accent" />
-          </div>
-        </div>
+        <p className="mt-auto whitespace-pre-line px-2 pt-5 text-xs leading-relaxed text-muted">
+          {t("sidebar.statementReminder")}
+        </p>
       )}
     </aside>
   );

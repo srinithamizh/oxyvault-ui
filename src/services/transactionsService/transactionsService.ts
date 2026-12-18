@@ -1,6 +1,9 @@
 import { apiRequest } from "@/services/apiClient/apiClient";
 
 export interface Transaction {
+  loanId?: string;
+  investmentKind?: string;
+  loanInterest?: number;
   id: string;
   description: string;
   amount: number;
@@ -17,7 +20,7 @@ export interface TransactionInput {
   description: string;
   amount: number;
   sourceId: string;
-  paymentId: string;
+  paymentId?: string;
   categoryId: string;
   currency: string;
   additionalInfo?: string;
@@ -27,6 +30,7 @@ export interface TransactionInput {
 export interface TransactionFilters {
   page: number;
   size: number;
+  type?: "INCOME" | "EXPENSE";
   sourceId?: string;
   paymentId?: string;
   categoryId?: string;
@@ -35,6 +39,10 @@ export interface TransactionFilters {
 }
 
 export interface TransactionPage {
+  firstTransactionAt?: string;
+  lastTransactionAt?: string;
+  totalIncome: number;
+  totalExpense: number;
   content: Transaction[];
   page: {
     size: number;
@@ -75,6 +83,9 @@ function parseTransaction(value: unknown): Transaction {
     description: value.description,
     amount: value.amount,
     sourceId: value.sourceId,
+    ...(typeof value.investmentKind === "string" ? { investmentKind: value.investmentKind } : {}),
+    ...(typeof value.loanId === "string" ? { loanId: value.loanId } : {}),
+    ...(typeof value.loanInterest === "number" ? { loanInterest: value.loanInterest } : {}),
     paymentId: value.paymentId,
     categoryId: value.categoryId,
     currency: value.currency,
@@ -89,7 +100,7 @@ export async function getTransactions(filters: TransactionFilters): Promise<Tran
     page: String(filters.page),
     size: String(filters.size),
   };
-  for (const field of ["sourceId", "paymentId", "categoryId", "from", "to"] as const) {
+  for (const field of ["sourceId", "paymentId", "categoryId", "type", "from", "to"] as const) {
     const value = filters[field];
     if (value) query[field] = value;
   }
@@ -110,7 +121,17 @@ export async function getTransactions(filters: TransactionFilters): Promise<Tran
     throw new Error("Unexpected pagination metadata from /transactions.");
   }
 
+  const { totalIncome, totalExpense } = response;
+  if (typeof totalIncome !== "number" || !Number.isFinite(totalIncome) ||
+      typeof totalExpense !== "number" || !Number.isFinite(totalExpense)) {
+    throw new Error("Unexpected report totals from /transactions.");
+  }
+
   return {
+    firstTransactionAt: typeof response.firstTransactionAt === "string" ? response.firstTransactionAt : undefined,
+    lastTransactionAt: typeof response.lastTransactionAt === "string" ? response.lastTransactionAt : undefined,
+    totalIncome,
+    totalExpense,
     content: response.content.map(parseTransaction),
     page: { size, number, totalElements, totalPages },
   };

@@ -33,6 +33,7 @@ describe("transactionsService", () => {
 
   it("gets a page of transactions with all optional filters", async () => {
     vi.mocked(apiRequest).mockResolvedValueOnce({
+      totalIncome: 0, totalExpense: 250.5,
       content: [transaction],
       page: { size: 25, number: 0, totalElements: 1, totalPages: 1 },
     });
@@ -46,6 +47,7 @@ describe("transactionsService", () => {
       from: "2026-10-01T00:00:00Z",
       to: "2026-10-31T23:59:59Z",
     })).resolves.toEqual({
+      totalIncome: 0, totalExpense: 250.5,
       content: [transaction],
       page: { size: 25, number: 0, totalElements: 1, totalPages: 1 },
     });
@@ -66,6 +68,7 @@ describe("transactionsService", () => {
 
   it("omits empty filters and rejects malformed page responses", async () => {
     vi.mocked(apiRequest).mockResolvedValueOnce({
+      totalIncome: 0, totalExpense: 0,
       content: [],
       page: { size: 25, number: 0, totalElements: 0, totalPages: 0 },
     });

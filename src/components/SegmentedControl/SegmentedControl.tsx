@@ -1,6 +1,7 @@
 export interface SegmentedOption<T extends string> {
   value: T;
   label: string;
+  tone?: "income" | "expense";
 }
 
 export interface SegmentedControlProps<T extends string> {
@@ -37,7 +38,9 @@ export default function SegmentedControl<T extends string>({
               />
               <span
                 className={`block rounded-[7px] px-3 py-2.5 text-center text-[13px] font-semibold peer-focus-visible:outline-[3px] peer-focus-visible:outline-offset-1 peer-focus-visible:outline-[color-mix(in_srgb,var(--accent)_30%,transparent)] ${
-                  selected ? "bg-surface text-accent-dark shadow-card" : "text-muted"
+                  option.tone === "income" ? (selected ? "bg-success-soft text-success-text shadow-card" : "text-success-text")
+                    : option.tone === "expense" ? (selected ? "bg-danger-soft text-danger shadow-card" : "text-danger")
+                    : selected ? "bg-surface text-accent-dark shadow-card" : "text-muted"
                 }`}
               >
                 {option.label}

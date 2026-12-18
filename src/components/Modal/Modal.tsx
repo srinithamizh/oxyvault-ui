@@ -9,9 +9,10 @@ export interface ModalProps {
   description?: string;
   onClose: () => void;
   children: ReactNode;
+  bounded?: boolean;
 }
 
-export default function Modal({ title, description, onClose, children }: ModalProps) {
+export default function Modal({ title, description, onClose, children, bounded = false }: ModalProps) {
   const { t } = useTranslation();
   const titleId = useId();
   const descriptionId = useId();
@@ -51,9 +52,9 @@ export default function Modal({ title, description, onClose, children }: ModalPr
         aria-labelledby={titleId}
         aria-describedby={description ? descriptionId : undefined}
         tabIndex={-1}
-        className="w-[min(550px,100%)] rounded-[17px] bg-surface p-[22px] shadow-[0_25px_70px_rgba(0,0,0,0.25)] outline-none max-[520px]:p-[18px]"
+        className={(bounded ? "flex max-h-[calc(100dvh-2.5rem)] min-w-0 flex-col " : "") + "w-[min(550px,100%)] rounded-[17px] bg-surface p-[22px] shadow-[0_25px_70px_rgba(0,0,0,0.25)] outline-none max-[520px]:p-[18px]"}
       >
-        <div className="mb-5 flex justify-between gap-4">
+        <div className="mb-5 flex shrink-0 justify-between gap-4">
           <div>
             <h2 id={titleId} className="text-[19px]">
               {title}

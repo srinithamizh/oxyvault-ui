@@ -4,9 +4,10 @@ import SourceFormModal from "./SourceFormModal";
 import { testSources } from "@/test/fixtures/sources";
 
 describe("SourceFormModal (add)", () => {
-  it("offers bank, credit card and loan (not cash) with bank selected", () => {
+  it("offers bank and credit card with bank selected", () => {
     render(<SourceFormModal onSave={() => {}} onClose={() => {}} />);
-    expect(screen.getAllByRole("radio", { name: /^(Bank|Credit card|Loan)$/ })).toHaveLength(3);
+    expect(screen.getAllByRole("radio", { name: /^(Bank|Credit card|Loan)$/ })).toHaveLength(2);
+    expect(screen.queryByRole("radio", { name: "Loan" })).not.toBeInTheDocument();
     expect(screen.queryByRole("radio", { name: "Cash" })).not.toBeInTheDocument();
     expect(screen.getByRole("radio", { name: "Bank" })).toBeChecked();
     expect(screen.getByRole("textbox", { name: "Bank name" })).toBeInTheDocument();
@@ -55,27 +56,6 @@ describe("SourceFormModal (add)", () => {
     await user.type(screen.getByRole("textbox", { name: "Current balance (₹)" }), "12000");
     await user.click(screen.getByRole("button", { name: "Add source" }));
     expect(onSave).toHaveBeenCalledWith({ type: "card", name: "Amex Gold", lastFour: "1234", creditLimit: 300000, balance: 12000 });
-  });
-
-  it("asks for all loan details", async () => {
-    const user = userEvent.setup();
-    const onSave = vi.fn();
-    render(<SourceFormModal onSave={onSave} onClose={() => {}} />);
-    await user.click(screen.getByRole("radio", { name: "Loan" }));
-    await user.type(screen.getByRole("textbox", { name: "Loan name" }), "Car loan");
-    await user.type(screen.getByRole("textbox", { name: "Provider" }), "HDFC");
-    await user.type(screen.getByRole("textbox", { name: "EMI amount (₹)" }), "9000");
-    await user.type(screen.getByRole("textbox", { name: "Interest rate (% per year)" }), "9.5");
-    await user.type(screen.getByRole("textbox", { name: "Current balance (₹)" }), "400000");
-    await user.click(screen.getByRole("button", { name: "Add source" }));
-    expect(onSave).toHaveBeenCalledWith({
-      type: "loan",
-      name: "Car loan",
-      provider: "HDFC",
-      emi: 9000,
-      interestRate: 9.5,
-      balance: 400000,
-    });
   });
 
   it("closes with Cancel", async () => {

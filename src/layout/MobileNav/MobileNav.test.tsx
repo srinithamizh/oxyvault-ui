@@ -77,8 +77,13 @@ describe("MobileNav", () => {
       expect(screen.queryByRole("menu")).not.toBeInTheDocument();
     });
 
-    it("highlights More when the current page lives inside it", () => {
-      renderWithProviders(<MobileNav />, { route: "/admin" });
+    it("keeps all five slots and highlights More on nested admin routes", async () => {
+      const user = userEvent.setup();
+      renderWithProviders(<MobileNav />, { route: "/admin/users" });
+      expect(within(getBar()).getAllByRole("link")).toHaveLength(4);
+      await user.click(screen.getByRole("button", { name: "More" }));
+      expect(screen.getByRole("menuitem", { name: /Admin Panel/ })).toHaveAttribute("aria-current", "page");
+      await user.keyboard("{Escape}");
       expect(screen.getByRole("button", { name: "More" })).toHaveAttribute("data-active", "true");
     });
 

@@ -222,8 +222,8 @@ export default function AdminUsersPage() {
         ) : (
           <>
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[680px] border-collapse text-left text-sm">
-                <thead className="bg-surface-2 text-xs uppercase tracking-wide text-muted">
+              <table className="w-full border-collapse text-left text-sm min-[801px]:min-w-[680px] max-[800px]:block">
+                <thead className="bg-surface-2 text-xs uppercase tracking-wide text-muted max-[800px]:sr-only">
                   <tr>
                     <th scope="col" className="px-5 py-3">{t("adminUsers.name")}</th>
                     <th scope="col" className="px-5 py-3">{t("adminUsers.username")}</th>
@@ -231,7 +231,7 @@ export default function AdminUsersPage() {
                     <th scope="col" className="px-5 py-3">{t("adminUsers.role")}</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-border">
+                <tbody className="divide-y divide-border max-[800px]:block">
                   {loading ? (
                     <tr><td colSpan={4} className="px-5 py-8 text-center text-muted">{t("common.loading")}</td></tr>
                   ) : users.length === 0 ? (
@@ -240,13 +240,14 @@ export default function AdminUsersPage() {
                     const isCurrentUser = managedUser.id === currentUser?.id;
                     const isUpdating = updatingUserId === managedUser.id;
                     return (
-                      <tr key={managedUser.id} className="hover:bg-surface-2/50">
+                      <tr key={managedUser.id} className="hover:bg-surface-2/50 max-[800px]:grid max-[800px]:grid-cols-1 max-[800px]:gap-1 max-[800px]:py-3 max-[800px]:[&>td]:p-0 max-[800px]:[overflow-wrap:anywhere]">
                         <td className="px-5 py-3.5 font-semibold">
                           {managedUser.name}
                         </td>
                         <td className="px-5 py-3.5 text-muted">{managedUser.username}</td>
                         <td className="px-5 py-3.5 text-muted">{managedUser.email}</td>
-                        <td className="px-5 py-3.5">
+                        <td className="px-5 py-3.5 max-[800px]:mt-1 max-[800px]:flex max-[800px]:flex-wrap max-[800px]:items-center max-[800px]:gap-2">
+                          <span className="hidden text-xs text-muted max-[800px]:inline">{t("adminUsers.role")}</span>
                           <label className="sr-only" htmlFor={`user-role-${managedUser.id}`}>
                             {t("adminUsers.changeRoleFor", { name: managedUser.name })}
                           </label>
@@ -279,7 +280,7 @@ export default function AdminUsersPage() {
                 </tbody>
               </table>
             </div>
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-5 py-3">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-5 py-3 max-[800px]:px-0">
               <p className="text-xs text-muted">
                 {page && page.totalElements > 0
                   ? t("adminUsers.paginationSummary", {
@@ -289,7 +290,7 @@ export default function AdminUsersPage() {
                     })
                   : t("adminUsers.paginationEmpty")}
               </p>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2 max-[800px]:w-full max-[800px]:justify-between max-[800px]:gap-1 max-[800px]:[&>button]:px-1">
                 <Button
                   variant="secondary"
                   icon={FiChevronLeft}
@@ -298,7 +299,7 @@ export default function AdminUsersPage() {
                 >
                   {t("adminUsers.previous")}
                 </Button>
-                <span className="min-w-20 text-center text-xs text-muted">
+                <span className="min-[801px]:min-w-20 text-center text-xs text-muted">
                   {page ? t("adminUsers.page", { current: page.number + 1, total: Math.max(page.totalPages, 1) }) : ""}
                 </span>
                 <Button

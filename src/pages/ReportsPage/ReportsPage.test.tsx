@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import ReportsPage from "./ReportsPage";
 import { renderWithProviders } from "@/test/renderWithProviders";
@@ -74,6 +74,9 @@ const row = {
 
 function page(number = 0): TransactionPage {
   return {
+    firstTransactionAt: "2026-10-01T10:00:00Z",
+    lastTransactionAt: "2026-10-21T10:00:00Z",
+    totalIncome: 875, totalExpense: 620.75,
     content: [row],
     page: { size: 25, number, totalElements: 26, totalPages: 2 },
   };
@@ -100,6 +103,44 @@ describe("ReportsPage", () => {
     vi.mocked(createPaymentMethod).mockResolvedValue(testPaymentMethods[0]);
     vi.mocked(getCategories).mockResolvedValue(categories);
     vi.mocked(createCategory).mockResolvedValue(categories[0]);
+  });
+
+  it("combines filters, validates dates and resets pagination", async () => {
+    const user = userEvent.setup();
+    vi.mocked(getTransactions).mockImplementation(async ({ page: number }) => page(number));
+    renderReports();
+    await user.click(await screen.findByRole("button", { name: "Next" }));
+    await user.click(screen.getByRole("button", { name: "Filters" }));
+    await user.click(screen.getByRole("radio", { name: "Expense" }));
+    for (const [name, option] of [["Category", "Food"], ["Source", "HDFC Bank"], ["Payment method", "UPI"]]) {
+      await user.click(screen.getByRole("combobox", { name }));
+      expect(screen.getAllByRole("option", { name: "All" })).toHaveLength(1);
+      await user.click(screen.getByRole("option", { name: option }));
+    }
+    fireEvent.change(screen.getByLabelText("From date"), { target: { value: "2026-12-18" } });
+    fireEvent.change(screen.getByLabelText("To date"), { target: { value: "2026-12-17" } });
+    const apply = screen.getByRole("button", { name: "Apply filters" });
+    expect(apply).toBeDisabled();
+    fireEvent.change(screen.getByLabelText("To date"), { target: { value: "2026-12-18" } });
+    await user.click(apply);
+    expect(screen.getByText("18 Dec 2026")).toBeVisible();
+    expect(getTransactions).toHaveBeenLastCalledWith({
+      page: 0, size: 25, sourceId: "s-1", categoryId: "category-expense", paymentId: "m-1", type: "EXPENSE",
+      from: new Date(2026, 11, 18).toISOString(),
+      to: new Date(2026, 11, 18, 23, 59, 59, 999).toISOString().replace(".999Z", ".999999Z"),
+    });
+    await user.click(screen.getByRole("button", { name: "Clear all" }));
+    expect(screen.getByRole("radio", { name: "All" })).toBeChecked();
+    expect(screen.getByLabelText("To date")).toHaveValue("");
+    expect(await screen.findByText("All dates · 1 Oct 2026 – 21 Oct 2026")).toBeVisible();
+  });
+
+  it("links the details icon to the related record", async () => {
+    vi.mocked(getTransactions).mockResolvedValue({ ...page(), content: [{ ...row, description: "Chit payout", loanId: "plan-1", investmentKind: "CHIT" }] });
+    renderReports();
+    const link = await screen.findByRole("link", { name: "View details for Chit payout" });
+    expect(link).toHaveAttribute("href", "/investments?loan=plan-1");
+    expect(link).toHaveAttribute("title", "Details");
   });
 
   it("loads source, payment, and category options from their shared providers when needed", async () => {
@@ -130,27 +171,93 @@ describe("ReportsPage", () => {
     expect(screen.getByRole("option", { name: "Food" })).toBeInTheDocument();
   });
 
-  it("shows a paginated transaction table with labels from shared data", async () => {
+  it("shows paginated transaction cards with labels from shared data", async () => {
     renderReports();
 
     expect(await screen.findByText("Lunch")).toBeInTheDocument();
-    expect(screen.getByText("Cafe")).toBeInTheDocument();
+
+    expect(screen.getByText("Total income")).toBeVisible();
+    expect(screen.getByText(/875[.]00/)).toBeVisible();
+    expect(screen.getByText("Total expense")).toBeVisible();
+    expect(screen.getByText(/620[.]75/)).toBeVisible();
+    expect(screen.getByRole("region", { name: "Lunch" })).toBeVisible();
+    expect(screen.getByText("Cafe")).not.toBeVisible();
     expect(screen.getByText("Food")).toBeInTheDocument();
     expect(screen.getByText("HDFC Bank")).toBeInTheDocument();
     expect(screen.getByText("UPI")).toBeInTheDocument();
     expect(screen.getByText("Showing 1–1 of 26 transactions")).toBeInTheDocument();
-    expect(getTransactions).toHaveBeenCalledWith({ page: 0, size: 25 });
+    const now = new Date();
+    expect(getTransactions).toHaveBeenCalledWith({
+      page: 0, size: 25,
+      from: new Date(now.getFullYear(), now.getMonth(), 1).toISOString(),
+      to: new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59, 999).toISOString().replace(".999Z", ".999999Z"),
+    });
   });
+
+  it("expands notes independently and omits the info button for blank notes", async () => {
+    const user = userEvent.setup();
+    vi.mocked(getTransactions).mockResolvedValue({
+      ...page(), content: [row, { ...row, id: "2", description: "Dinner", additionalInfo: "Takeout" },
+        { ...row, id: "3", description: "Snack", additionalInfo: "  " }],
+    });
+    renderReports();
+    const toggle = await screen.findByRole("button", { name: "Additional notes for Lunch" });
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByRole("button", { name: "Additional notes for Snack" })).not.toBeInTheDocument();
+    await user.click(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByText("Cafe")).toBeVisible();
+    expect(screen.getByText("Takeout")).not.toBeVisible();
+    await user.click(toggle);
+    expect(screen.getByText("Cafe")).not.toBeVisible();
+  });
+
+  it.each([[-1780, /Shortfall/], [250, /Includes .* interest/]] as const)(
+    "hides loan details until expanded even without notes (%s)", async (loanInterest, detail) => {
+      const user = userEvent.setup();
+      vi.mocked(getTransactions).mockResolvedValue({
+        ...page(), content: [{ ...row, loanId: "plan", loanInterest, additionalInfo: null }],
+      });
+      renderReports();
+      const toggle = await screen.findByRole("button", { name: "Additional notes for Lunch" });
+      expect(screen.getByText(detail)).not.toBeVisible();
+      await user.click(toggle);
+      expect(screen.getByText(detail)).toBeVisible();
+      await user.click(toggle);
+      expect(screen.getByText(detail)).not.toBeVisible();
+    },
+  );
 
   it("loads the next page on demand", async () => {
     const user = userEvent.setup();
     vi.mocked(getTransactions).mockImplementation(async ({ page: number }) => page(number));
     renderReports();
-    await screen.findByText("Lunch");
+    expect(await screen.findByText("This page · 21 Oct 2026")).toBeVisible();
+    const initial = vi.mocked(getTransactions).mock.calls[0][0];
+    vi.mocked(getTransactions).mockResolvedValueOnce({
+      ...page(1), content: [{ ...row, createdAt: "2026-10-01T10:00:00Z" }],
+    });
     await user.click(screen.getByRole("button", { name: "Next" }));
+    expect(await screen.findByText("This page · 1 Oct 2026")).toBeVisible();
 
-    await waitFor(() => expect(getTransactions).toHaveBeenLastCalledWith({ page: 1, size: 25 }));
+    await waitFor(() => expect(getTransactions).toHaveBeenLastCalledWith({ ...initial, page: 1 }));
     expect(screen.getByText("Page 2 of 2")).toBeInTheDocument();
+  });
+
+  it("locks cash payments and restores the bank selection when switching accounts", async () => {
+    const user = userEvent.setup();
+    renderReports();
+    await user.click(await screen.findByRole("button", { name: "Edit Lunch" }));
+    const dialog = screen.getByRole("dialog");
+    await chooseOption(user, dialog, "Source", "Cash");
+    expect(within(dialog).getByRole("textbox", { name: "Payment method" })).toHaveAttribute("readonly");
+    await chooseOption(user, dialog, "Source", "HDFC Bank");
+    expect(within(dialog).getByRole("combobox", { name: "Payment method" })).toHaveTextContent("UPI");
+    await chooseOption(user, dialog, "Source", "Cash");
+    await user.click(within(dialog).getByRole("button", { name: "Save changes" }));
+    await waitFor(() => expect(vi.mocked(updateTransaction).mock.calls[0]?.[1]).toMatchObject({
+      sourceId: "s-3", paymentId: "m-2",
+    }));
   });
 
   it("posts required data, selected ids and an optional additional description", async () => {

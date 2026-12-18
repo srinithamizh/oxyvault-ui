@@ -25,7 +25,7 @@ export interface SourceFormModalProps {
   error?: string | null;
 }
 
-const ADDABLE_TYPES = SOURCE_TYPES.filter(({ type }) => type !== "cash");
+const ADDABLE_TYPES = SOURCE_TYPES.filter(({ type }) => type !== "cash" && type !== "loan");
 
 type TextDraftField = Exclude<DraftField, "accountType">;
 

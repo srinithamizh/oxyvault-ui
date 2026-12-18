@@ -61,8 +61,8 @@ export default function OptionFormModal({ variant, option, takenNames, onSave, o
             value={type}
             onChange={setType}
             options={[
-              { value: "expense", label: t("transactionOptions.kinds.expense") },
-              { value: "income", label: t("transactionOptions.kinds.income") },
+              { value: "expense", tone: "expense", label: t("transactionOptions.kinds.expense") },
+              { value: "income", tone: "income", label: t("transactionOptions.kinds.income") },
             ]}
           />
         )}

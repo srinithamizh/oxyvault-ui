@@ -34,10 +34,10 @@ describe("Sidebar", () => {
     expect(within(nav).getByRole("link", { name: "Dashboard" })).not.toHaveAttribute("aria-current");
   });
 
-  it("shows the Admin badge and vault health", () => {
+  it("shows the Admin badge and statement reminder", () => {
     renderWithProviders(<Harness />);
     expect(within(screen.getByRole("navigation", { name: "Primary" })).getByText("Admin")).toBeInTheDocument();
-    expect(screen.getByRole("progressbar", { name: "Your OxyVault Health" })).toHaveAttribute("aria-valuenow", "92");
+    expect(screen.getByText(/Entries here don’t move money/)).toBeVisible();
   });
 
   it("does not repeat the user's name or role, which the header already shows", () => {
@@ -55,14 +55,14 @@ describe("Sidebar", () => {
 
     await userEv.click(screen.getByRole("button", { name: "Collapse sidebar" }));
     expect(aside).toHaveAttribute("data-collapsed", "true");
-    expect(screen.queryByText("Vault health")).not.toBeInTheDocument();
+    expect(screen.queryByText(/Verify reports against bank statements/)).not.toBeInTheDocument();
     // Links stay reachable by accessible name even though the text is hidden.
     expect(within(aside).getByRole("link", { name: "Dashboard" })).toBeInTheDocument();
     expect(within(aside).queryByText("Dashboard")).not.toBeInTheDocument();
 
     await userEv.click(screen.getByRole("button", { name: "Expand sidebar" }));
     expect(aside).toHaveAttribute("data-collapsed", "false");
-    expect(screen.getByText("Your OxyVault Health")).toBeInTheDocument();
+    expect(screen.getByText(/Verify reports against bank statements/)).toBeInTheDocument();
   });
 
   it("shows Admin Panel to admins only", () => {

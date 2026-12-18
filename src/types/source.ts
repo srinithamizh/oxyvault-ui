@@ -32,6 +32,8 @@ export interface CashSource extends SourceBase {
 
 export interface LoanSource extends SourceBase {
   type: "loan";
+  direction?: "CREDIT" | "DEBIT";
+  settledAt?: string;
   provider?: string;
   /** Monthly instalment. */
   emi?: number;
@@ -43,7 +45,7 @@ export interface LoanSource extends SourceBase {
 
 export type Source = BankSource | CardSource | CashSource | LoanSource;
 
-type DistributiveOmit<T, K extends keyof T> = T extends unknown ? Omit<T, K> : never;
+type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
 
 /** A source before the store assigns it an id. */
-export type SourceInput = DistributiveOmit<Source, "id">;
+export type SourceInput = DistributiveOmit<Source, "id" | "settledAt">;

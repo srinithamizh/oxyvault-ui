@@ -72,7 +72,7 @@ describe("sourcesService", () => {
       },
     ]);
     expect(apiRequest).toHaveBeenCalledTimes(1);
-    expect(apiRequest).toHaveBeenCalledWith("/sources", { auth: true });
+    expect(apiRequest).toHaveBeenCalledWith("/sources", { auth: true, query: { includeArchived: "true" } });
   });
 
   it("supports omitted optional fields", async () => {

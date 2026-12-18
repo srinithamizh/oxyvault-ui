@@ -11,6 +11,8 @@ interface SourceResponse {
   balance: number;
   creditLimit?: number | null;
   provider?: string | null;
+  direction?: "CREDIT" | "DEBIT" | null;
+  settledAt?: string | null;
   emi?: number | null;
   interestRate?: number | null;
 }
@@ -75,6 +77,8 @@ function parseSource(response: SourceResponse): Source {
       return {
         id: response.id,
         type: "loan",
+        ...(response.direction ? { direction: response.direction } : {}),
+        ...(response.settledAt ? { settledAt: response.settledAt } : {}),
         name: response.name,
         balance: response.balance,
         ...(response.provider != null ? { provider: response.provider } : {}),
@@ -96,7 +100,7 @@ function requireAccessToken() {
 
 export async function getSources(): Promise<Source[]> {
   requireAccessToken();
-  const response = await apiRequest<SourceResponse[]>("/sources", { auth: true });
+  const response = await apiRequest<SourceResponse[]>("/sources", { auth: true, query: { includeArchived: "true" } });
   if (!Array.isArray(response)) throw new Error("Unexpected response from /sources.");
   return response.map(parseSource);
 }

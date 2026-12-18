@@ -38,14 +38,14 @@ describe("ManageSourcesPage", () => {
   it("lists the available sources", () => {
     renderWithProviders(<ManageSourcesPage />);
     const list = screen.getByRole("list", { name: "Financial sources" });
-    expect(within(list).getAllByRole("listitem")).toHaveLength(4);
+    expect(within(list).getAllByRole("listitem")).toHaveLength(3);
     expect(within(list).getByText("HDFC Bank")).toBeInTheDocument();
     expect(within(list).getByText("Savings account · ••4582")).toBeInTheDocument();
     expect(within(list).getByText("₹2,48,820")).toBeInTheDocument();
     expect(within(list).getByText("Credit card · ••8291 · Limit ₹5,00,000")).toBeInTheDocument();
     expect(within(list).getByText("₹34,680")).toBeInTheDocument();
     expect(within(list).getByText("₹12,450")).toBeInTheDocument();
-    expect(within(list).getByText("SBI · EMI ₹32,400 · 8.5% p.a.")).toBeInTheDocument();
+    expect(within(list).queryByText("Home Loan")).not.toBeInTheDocument();
   });
 
   it("shows cash first", () => {
@@ -70,7 +70,7 @@ describe("ManageSourcesPage", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     const list = screen.getByRole("list", { name: "Financial sources" });
     expect(within(list).getByText("Amazon Pay")).toBeInTheDocument();
-    expect(within(list).getAllByRole("listitem")).toHaveLength(5);
+    expect(within(list).getAllByRole("listitem")).toHaveLength(4);
   });
 
   it("edits a source", async () => {
@@ -89,19 +89,19 @@ describe("ManageSourcesPage", () => {
     const user = userEvent.setup();
     renderWithProviders(<ManageSourcesPage />);
     await user.click(screen.getByRole("button", { name: "Edit" }));
-    await user.click(screen.getByRole("button", { name: "Delete Home Loan" }));
-    expect(screen.getByRole("dialog", { name: "Delete Home Loan?" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Delete HDFC Regalia" }));
+    expect(screen.getByRole("dialog", { name: "Delete HDFC Regalia?" })).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Delete" }));
-    expect(screen.queryByText("Home Loan")).not.toBeInTheDocument();
+    expect(screen.queryByText("HDFC Regalia")).not.toBeInTheDocument();
   });
 
   it("keeps the source when deletion is cancelled", async () => {
     const user = userEvent.setup();
     renderWithProviders(<ManageSourcesPage />);
     await user.click(screen.getByRole("button", { name: "Edit" }));
-    await user.click(screen.getByRole("button", { name: "Delete Home Loan" }));
+    await user.click(screen.getByRole("button", { name: "Delete HDFC Regalia" }));
     await user.click(screen.getByRole("button", { name: "Cancel" }));
-    expect(screen.getByText("Home Loan")).toBeInTheDocument();
+    expect(screen.getByText("HDFC Regalia")).toBeInTheDocument();
   });
 
   it("hides edit and delete until Edit is pressed", async () => {
@@ -109,8 +109,8 @@ describe("ManageSourcesPage", () => {
     renderWithProviders(<ManageSourcesPage />);
     expect(screen.queryByRole("button", { name: /^(Edit|Delete) .+/ })).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Edit" }));
-    expect(screen.getAllByRole("button", { name: /^Edit (HDFC Bank|HDFC Regalia|Home Loan)$/ })).toHaveLength(3);
-    expect(screen.getAllByRole("button", { name: /^Delete .+/ })).toHaveLength(3);
+    expect(screen.getAllByRole("button", { name: /^Edit (HDFC Bank|HDFC Regalia)$/ })).toHaveLength(2);
+    expect(screen.getAllByRole("button", { name: /^Delete .+/ })).toHaveLength(2);
     await user.click(screen.getByRole("button", { name: "Done" }));
     expect(screen.queryByRole("button", { name: /^(Edit|Delete) .+/ })).not.toBeInTheDocument();
   });

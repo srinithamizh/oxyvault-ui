@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { FiCheck, FiChevronDown } from "react-icons/fi";
 
 export interface DropdownSelectOption {
+  labelClassName?: string;
   value: string;
   label: string;
 }
@@ -108,7 +109,7 @@ export default function DropdownSelect({
     }
   };
 
-  const selectedLabel = options.find((option) => option.value === value)?.label ?? placeholder;
+  const selectedOption = options.find((option) => option.value === value);
   const allOptions = [{ value: "", label: placeholder }, ...options];
 
   return (
@@ -132,7 +133,7 @@ export default function DropdownSelect({
         }}
         className="flex w-full items-center justify-between gap-3 rounded-[9px] border border-border bg-surface px-3 py-3 text-left text-sm font-normal text-fg outline-none transition-colors hover:bg-surface-2 focus-visible:ring-2 focus-visible:ring-accent"
       >
-        <span className={value ? "" : "text-muted"}>{selectedLabel}</span>
+        <span className={value ? selectedOption?.labelClassName : "text-muted"}>{selectedOption?.label ?? placeholder}</span>
         <FiChevronDown
           aria-hidden="true"
           className={`shrink-0 text-muted transition-transform ${open ? "rotate-180" : ""}`}
@@ -168,7 +169,7 @@ export default function DropdownSelect({
                   : "text-fg hover:bg-surface-2"
               }`}
             >
-              {option.label}
+              <span className={option.labelClassName}>{option.label}</span>
               {value === option.value && <FiCheck aria-hidden="true" size={15} />}
             </button>
           ))}

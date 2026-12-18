@@ -1,3 +1,4 @@
+import { useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
 import { FiBell, FiMoon, FiSun } from "react-icons/fi";
 import IconButton from "@/components/IconButton/IconButton";
@@ -7,6 +8,7 @@ import { useTheme } from "@/hooks/useTheme/useTheme";
 import type { UserSummary } from "@/types/user";
 
 export default function Header({ user }: { user: UserSummary }) {
+  const navigate = useNavigate();
   const { t } = useTranslation();
   const { isDark, toggleTheme } = useTheme();
 
@@ -18,9 +20,7 @@ export default function Header({ user }: { user: UserSummary }) {
 
       <div className="flex items-center gap-[7px]">
         <IconButton icon={isDark ? FiSun : FiMoon} label={t("header.toggleTheme")} onClick={toggleTheme} />
-        <IconButton icon={FiBell} label={t("header.notifications")}>
-          <i className="absolute right-[7px] top-[7px] size-[7px] rounded-full border-2 border-surface bg-danger" />
-        </IconButton>
+        <IconButton icon={FiBell} label={t("header.notifications")} onClick={() => navigate("/scheduled?view=history")} />
         <ProfileMenu user={user} />
       </div>
     </header>

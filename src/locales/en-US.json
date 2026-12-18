@@ -53,6 +53,24 @@
     "next": "Next"
   },
   "reports": {
+    "notes": "Additional notes",
+    "notesFor": "Additional notes for {{description}}",
+    "period": "Report period",
+    "pagePeriod": "This page · {{dates}}",
+    "allDates": "All dates",
+    "fromDate": "From {{date}}",
+    "throughDate": "Through {{date}}",
+    "totalIncome": "Total income",
+    "totalExpense": "Total expense",
+    "filters": {
+      "title": "Filters",
+      "all": "All",
+      "from": "From date",
+      "to": "To date",
+      "invalid": "Choose an end date on or after the start date.",
+      "clear": "Clear all",
+      "apply": "Apply filters"
+    },
     "subtitle": "Review and manage your income and expenses.",
     "add": "Add transaction",
     "loadError": "Couldn't load transactions. Please try again.",
@@ -63,6 +81,8 @@
     "page": "Page {{current}} of {{total}}",
     "previous": "Previous",
     "next": "Next",
+    "details": "Details",
+    "viewDetails": "View details for {{description}}",
     "edit": "Edit {{description}}",
     "delete": "Delete {{description}}",
     "deleteTitle": "Delete transaction?",
@@ -134,8 +154,7 @@
   "sidebar": {
     "collapse": "Collapse sidebar",
     "expand": "Expand sidebar",
-    "vaultHealth": "Your OxyVault Health",
-    "allSynced": "All accounts synced"
+    "statementReminder": "Verify reports against bank statements.\nEntries here don’t move money."
   },
   "header": {
     "toggleTheme": "Toggle theme",
@@ -242,7 +261,7 @@
     "subtitle": "Add and organise your financial accounts.",
     "add": "Add source",
     "listLabel": "Financial sources",
-    "empty": "No sources yet. Add a bank account, card, cash or loan to get started.",
+    "empty": "No sources yet. Add a bank account or credit card to get started.",
     "loadError": "Couldn't load sources. Please try again.",
     "mutationError": "Couldn't save the source. Please try again.",
     "retry": "Try again",

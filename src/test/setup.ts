@@ -19,3 +19,8 @@ afterEach(() => {
   document.documentElement.classList.remove("dark");
   delete document.documentElement.dataset.accent;
 });
+
+vi.mock("@/pages/ScheduledPage/schedules", async importOriginal => ({
+  ...await importOriginal<object>(),
+  notifications: vi.fn(async () => ({ failures: [] })),
+}));

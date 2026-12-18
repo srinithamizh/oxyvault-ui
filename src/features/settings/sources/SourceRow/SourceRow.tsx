@@ -47,6 +47,7 @@ export default function SourceRow({ source, onEdit, onDelete, editing }: SourceR
       break;
     case "loan":
       subtitle = [
+        source.direction === "DEBIT" ? "Lent" : "",
         source.provider ?? "",
         source.emi !== undefined ? t("sources.summary.emi", { emi: formatCurrency(source.emi) }) : "",
         source.interestRate !== undefined ? `${source.interestRate}% p.a.` : "",

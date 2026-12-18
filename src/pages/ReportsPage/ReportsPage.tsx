@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { FiChevronLeft, FiChevronRight, FiEdit2, FiPlus, FiRefreshCw, FiTrash2 } from "react-icons/fi";
+import { FiInfo, FiCalendar, FiArrowDownLeft, FiArrowUpRight, FiChevronLeft, FiChevronRight, FiFilter, FiEdit2, FiEye, FiPlus, FiRefreshCw, FiTrash2 } from "react-icons/fi";
 import Button from "@/components/Button/Button";
 import Card from "@/components/Card/Card";
 import DateTimePicker from "@/components/DateTimePicker/DateTimePicker";
@@ -25,6 +25,10 @@ import {
   type TransactionInput,
 } from "@/services/transactionsService/transactionsService";
 import type { CategoryType } from "@/types/transactionOptions";
+
+import { Link } from "react-router";
+import { currentMonth, dayBoundary } from "./reportDates";
+import ReportFilters, { type Filters } from "./ReportFilters";
 
 const PAGE_SIZE = 25;
 
@@ -67,9 +71,10 @@ export default function ReportsPage() {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const { user } = useAuth();
-  const { sources } = useSources();
+  const { sources, allSources } = useSources();
   const { methods } = usePaymentMethods();
   const { categories } = useTransactionCategories();
+  const [openNotes, setOpenNotes] = useState(() => new Set<string>());
   const [pageNumber, setPageNumber] = useState(0);
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [editingTransaction, setEditingTransaction] = useState<Transaction | null>(null);
@@ -77,7 +82,15 @@ export default function ReportsPage() {
   const [draft, setDraft] = useState(emptyDraft);
   const [formError, setFormError] = useState<string | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
-  const queryKey = ["transactions", pageNumber, PAGE_SIZE] as const;
+  const [applied, setFilters] = useState<Filters>(() => currentMonth());
+  const filters = {
+    ...applied,
+    from: applied.from ? dayBoundary(applied.from, false) : undefined,
+    to: applied.to ? dayBoundary(applied.to, true) : undefined,
+  };
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const count = [filters.type, filters.categoryId, filters.sourceId, filters.paymentId, filters.from || filters.to].filter(Boolean).length;
+  const queryKey = ["transactions", user?.id, pageNumber, PAGE_SIZE, filters] as const;
   const sourcesQueryKey = queryKeys.sources(user?.id ?? "anonymous");
   const invalidateTransactionData = () => Promise.all([
     queryClient.invalidateQueries({ queryKey: ["transactions"] }),
@@ -85,7 +98,7 @@ export default function ReportsPage() {
   ]);
   const transactionsQuery = useQuery({
     queryKey,
-    queryFn: () => getTransactions({ page: pageNumber, size: PAGE_SIZE }),
+    queryFn: () => getTransactions({ page: pageNumber, size: PAGE_SIZE, ...filters }),
     staleTime: Infinity,
     meta: { requiresAuth: true },
   });
@@ -105,10 +118,29 @@ export default function ReportsPage() {
     meta: { requiresAuth: true },
   });
 
-  const page = transactionsQuery.data?.page;
+  const report = transactionsQuery.data;
+  const page = report?.page;
+  const formatDay = (value: string) => new Date(value).toLocaleDateString("en-IN", {
+    day: "numeric", month: "short", year: "numeric",
+  });
+  const range = (start: string, end: string) => {
+    const from = formatDay(start);
+    const to = formatDay(end);
+    return from === to ? from : from + " – " + to;
+  };
+  function reportPeriod() {
+    if (filters.from && filters.to) return range(filters.from, filters.to);
+    if (filters.from) return t("reports.fromDate", { date: formatDay(filters.from) });
+    if (filters.to) return t("reports.throughDate", { date: formatDay(filters.to) });
+    const dates = report?.firstTransactionAt && report.lastTransactionAt
+      ? " · " + range(report.firstTransactionAt, report.lastTransactionAt) : "";
+    return t("reports.allDates") + dates;
+  }
   const rows = transactionsQuery.data?.content ?? [];
   const filteredCategories = categories.filter((category) => category.type === draft.type);
   const selectedSource = sources.find((source) => source.id === draft.sourceId);
+  const cash = selectedSource?.type === "cash";
+  const paymentId = cash ? methods.find(m => m.name.trim().toLowerCase() === "cash")?.id : draft.paymentId;
   const transactionAmount = Number(draft.amount);
   const exceedsSourceBalance =
     draft.type === "expense" &&
@@ -132,7 +164,7 @@ export default function ReportsPage() {
     const amount = Number(draft.amount);
     if (!draft.description.trim() || !/^\d+(?:\.\d{1,2})?$/.test(draft.amount) ||
       !Number.isFinite(amount) || amount <= 0 || !draft.createdAt ||
-      !draft.sourceId || !draft.paymentId || !draft.categoryId) {
+      !selectedSource || (!cash && !paymentId) || !draft.categoryId) {
       setFormError(t("reports.form.validation"));
       return;
     }
@@ -145,7 +177,7 @@ export default function ReportsPage() {
       description: draft.description.trim(),
       amount,
       sourceId: draft.sourceId,
-      paymentId: draft.paymentId,
+      paymentId,
       categoryId: draft.categoryId,
       currency: "INR",
       createdAt: new Date(draft.createdAt).toISOString(),
@@ -159,6 +191,9 @@ export default function ReportsPage() {
         await updateMutation.mutateAsync({ id: editingTransaction.id, input });
       } else {
         await createMutation.mutateAsync(input);
+      }
+      if (cash && !paymentId) {
+        await queryClient.invalidateQueries({ queryKey: queryKeys.paymentMethods(user?.id ?? "anonymous") });
       }
       setDraft(emptyDraft());
       setIsAddOpen(false);
@@ -215,10 +250,17 @@ export default function ReportsPage() {
 
   return (
     <div className="flex flex-col gap-5">
-      <PageHeader
-        title={t("nav.reports")}
-        subtitle={t("reports.subtitle")}
-        action={
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <PageHeader
+          title={t("nav.reports")}
+          subtitle={t("reports.subtitle")}
+        />
+        <div className="flex flex-wrap items-center gap-2">
+          <Button variant="secondary" icon={FiFilter} aria-label={t("reports.filters.title")} aria-expanded={filtersOpen} aria-controls="report-filters"
+            onClick={() => setFiltersOpen(!filtersOpen)}>
+            {t("reports.filters.title")}
+            {count > 0 && <span className="ml-2 rounded-full bg-accent-soft px-2 text-accent-dark">{count}</span>}
+          </Button>
           <Button icon={FiPlus} onClick={() => {
             setDraft(emptyDraft());
             setFormError(null);
@@ -227,10 +269,18 @@ export default function ReportsPage() {
           }}>
             {t("reports.add")}
           </Button>
-        }
-      />
+        </div>
+      </div>
 
-      <Card className="overflow-hidden p-0 hover:translate-y-0">
+      <div className="min-w-0 space-y-4">
+        <div hidden={!filtersOpen} className="rounded-2xl border border-border bg-surface">
+          <ReportFilters initial={applied} onApply={next => { setFilters(next); setPageNumber(0); }} />
+        </div>
+        <p className="flex flex-wrap items-center gap-2 text-sm text-muted" aria-live="polite">
+          <FiCalendar className="text-accent" aria-hidden="true" />
+          {t("reports.period")}
+          <span className="font-semibold text-fg">{reportPeriod()}</span>
+        </p>
         {transactionsQuery.isError ? (
           <div className="flex flex-col items-center gap-3 py-12 text-center">
             <p role="alert" className="text-sm text-danger">{t("reports.loadError")}</p>
@@ -240,47 +290,107 @@ export default function ReportsPage() {
           </div>
         ) : (
           <>
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[900px] border-collapse text-left text-sm">
-                <thead className="bg-surface-2 text-xs uppercase tracking-wide text-muted">
-                  <tr>
-                    <th scope="col" className="px-5 py-3">{t("reports.columns.date")}</th>
-                    <th scope="col" className="px-5 py-3">{t("reports.columns.description")}</th>
-                    <th scope="col" className="px-5 py-3">{t("reports.columns.category")}</th>
-                    <th scope="col" className="px-5 py-3">{t("reports.columns.source")}</th>
-                    <th scope="col" className="px-5 py-3">{t("reports.columns.payment")}</th>
-                    <th scope="col" className="px-5 py-3 text-right">{t("reports.columns.amount")}</th>
-                    <th scope="col" className="px-5 py-3 text-right">{t("reports.columns.actions")}</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border">
-                  {transactionsQuery.isFetching && rows.length === 0 ? (
-                    <tr><td colSpan={7} role="status" className="px-5 py-10 text-center text-muted">{t("common.loading")}</td></tr>
-                  ) : rows.length === 0 ? (
-                    <tr><td colSpan={7} className="px-5 py-10 text-center text-muted">{t("reports.empty")}</td></tr>
-                  ) : rows.map((transaction) => {
-                    const category = categories.find((item) => item.id === transaction.categoryId);
-                    return (
-                      <tr key={transaction.id} className="hover:bg-surface-2/50">
-                        <td className="whitespace-nowrap px-5 py-3.5 text-muted">
-                          {new Date(transaction.createdAt).toLocaleString()}
-                        </td>
-                        <td className="px-5 py-3.5">
-                          <div className="font-semibold">{transaction.description}</div>
-                          {transaction.additionalInfo && (
-                            <div className="mt-1 text-xs text-muted">{transaction.additionalInfo}</div>
-                          )}
-                        </td>
-                        <td className="px-5 py-3.5">{transactionLabel(transaction.categoryId, categories)}</td>
-                        <td className="px-5 py-3.5">{transactionLabel(transaction.sourceId, sources)}</td>
-                        <td className="px-5 py-3.5">{transactionLabel(transaction.paymentId, methods)}</td>
-                        <td className={`whitespace-nowrap px-5 py-3.5 text-right font-semibold ${
-                          category?.type === "income" ? "text-success-text" : "text-danger"
-                        }`}>
-                          {currency(transaction.amount, transaction.currency)}
-                        </td>
-                        <td className="whitespace-nowrap px-5 py-3.5 text-right">
-                          <div className="flex justify-end">
+            {report && (
+              <dl aria-live="polite" className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                {(["totalIncome", "totalExpense"] as const).map(key => {
+                  const income = key === "totalIncome";
+                  const Icon = income ? FiArrowDownLeft : FiArrowUpRight;
+                  return (
+                    <div key={key} className="grid grid-cols-[auto_1fr] items-center gap-x-3 rounded-2xl border border-border bg-surface p-4 shadow-card">
+                      <dt className="contents">
+                        <span className={"row-span-2 rounded-xl p-3 " + (income ? "bg-success-soft text-success-text" : "bg-danger-soft text-danger")}>
+                          <Icon size={21} aria-hidden="true" />
+                        </span>
+                        <span className="text-xs font-semibold text-muted">{t(income ? "reports.totalIncome" : "reports.totalExpense")}</span>
+                      </dt>
+                      <dd className={"text-xl font-bold tabular-nums [overflow-wrap:anywhere] " + (income ? "text-success-text" : "text-danger")}>
+                        {currency(report[key], "INR")}
+                      </dd>
+                    </div>
+                  );
+                })}
+              </dl>
+            )}
+            {rows.length > 0 && (
+              <p className="text-sm text-muted" aria-live="polite">
+                {t("reports.pagePeriod", { dates: range(rows[rows.length - 1].createdAt, rows[0].createdAt) })}
+              </p>
+            )}
+            {transactionsQuery.isFetching && rows.length === 0 ? (
+              <p role="status" className="py-10 text-center text-muted">{t("common.loading")}</p>
+            ) : rows.length === 0 ? (
+              <Card className="text-center text-muted">{t("reports.empty")}</Card>
+            ) : (
+              <ul className="grid grid-cols-1 gap-3">
+                {rows.map((transaction) => {
+                  const notes = transaction.additionalInfo?.trim();
+                  const hasDetails = Boolean(notes || transaction.loanInterest);
+                  const notesId = "notes-" + transaction.id;
+                  const expanded = openNotes.has(transaction.id);
+                  const account = allSources.find(item => item.id === transaction.sourceId);
+                  const linkedLoan = transaction.loanId || account?.type === "loan";
+                  const category = categories.find(item => item.id === transaction.categoryId);
+                  const income = category?.type === "income";
+                  const tone = !category ? "text-muted" : income ? "text-success-text" : "text-danger";
+                  return (
+                    <li key={transaction.id} className="min-w-0">
+                      <Card aria-label={transaction.description} className="flex flex-col gap-3 text-sm [overflow-wrap:anywhere] lg:grid lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1.5fr)_minmax(0,0.8fr)_minmax(0,1fr)_5rem] lg:items-center">
+                        <div className="flex flex-wrap items-start gap-3 lg:contents">
+                          <div className="min-w-32 flex-1 lg:min-w-0">
+                            <div className="flex items-center gap-1">
+                              <h3 className="min-w-0 font-semibold">{transaction.description}</h3>
+                              {hasDetails && (
+                                <IconButton
+                                  icon={FiInfo}
+                                  size={16}
+                                  className="shrink-0 aria-expanded:bg-accent-soft aria-expanded:text-accent-dark"
+                                  label={t("reports.notesFor", { description: transaction.description })}
+                                  aria-controls={notesId}
+                                  aria-expanded={expanded}
+                                  onClick={() => setOpenNotes(current => {
+                                    const next = new Set(current);
+                                    if (next.has(transaction.id)) next.delete(transaction.id);
+                                    else next.add(transaction.id);
+                                    return next;
+                                  })}
+                                />
+                              )}
+                            </div>
+                            <time className="text-xs text-muted" dateTime={transaction.createdAt}>
+                              {new Date(transaction.createdAt).toLocaleString()}
+                            </time>
+                          </div>
+                          <strong className={"flex max-w-full items-center gap-1 text-lg tabular-nums lg:col-start-4 lg:row-start-1 lg:justify-end " + tone}>
+                            {category && <span className="sr-only">{t(income ? "transactionOptions.kinds.income" : "transactionOptions.kinds.expense")}</span>}
+                            <span className="min-w-0">{currency(transaction.amount, transaction.currency)}</span>
+                            {category && (income ? <FiArrowDownLeft className="shrink-0" aria-hidden="true" /> : <FiArrowUpRight className="shrink-0" aria-hidden="true" />)}
+                          </strong>
+                        </div>
+                        <dl className="grid grid-cols-2 gap-3 border-t border-border pt-3 lg:border-0 lg:pt-0">
+                          <div>
+                            <dt className="text-xs text-muted">{t("reports.columns.source")}</dt>
+                            <dd>{transactionLabel(transaction.sourceId, allSources)}</dd>
+                          </div>
+                          <div>
+                            <dt className="text-xs text-muted">{t("reports.columns.payment")}</dt>
+                            <dd>{transactionLabel(transaction.paymentId, methods)}</dd>
+                          </div>
+                        </dl>
+                        <div className="flex items-center justify-between gap-2 lg:contents">
+                          <dl>
+                            <dt className="text-xs text-muted">{t("reports.columns.category")}</dt>
+                            <dd>{transactionLabel(transaction.categoryId, categories)}</dd>
+                          </dl>
+                          {linkedLoan ? (
+                            <Link
+                              className="ml-auto grid size-9 place-items-center rounded-[9px] text-muted hover:bg-surface-2 hover:text-fg"
+                              to={(transaction.investmentKind ? "/investments?loan=" : "/credits-debits?loan=") + encodeURIComponent(transaction.loanId ?? transaction.sourceId)}
+                              title={t("reports.details")}
+                              aria-label={t("reports.viewDetails", { description: transaction.description })}
+                            >
+                              <FiEye size={18} aria-hidden="true" />
+                            </Link>
+                          ) : <div className="flex justify-end">
                             <IconButton
                               icon={FiEdit2}
                               label={t("reports.edit", { description: transaction.description })}
@@ -295,15 +405,27 @@ export default function ReportsPage() {
                                 setDeletingTransaction(transaction);
                               }}
                             />
+                          </div>}
+                        </div>
+                        {hasDetails && (
+                          <div id={notesId} hidden={!expanded} className="border-t border-border pt-3 lg:col-span-full">
+                            <p className="mb-1 text-xs font-semibold text-muted">{t("reports.notes")}</p>
+                            {transaction.loanInterest != null && transaction.loanInterest < 0 && (
+                              <p className="text-xs text-danger">Shortfall {currency(-transaction.loanInterest, transaction.currency)}</p>
+                            )}
+                            {transaction.loanInterest != null && transaction.loanInterest > 0 && (
+                              <p className="text-xs text-muted">Includes {currency(transaction.loanInterest, transaction.currency)} {transaction.investmentKind && ["SIP", "MF", "CHIT"].includes(transaction.investmentKind) ? "gain" : "interest"}</p>
+                            )}
+                            {notes && <p className="whitespace-pre-wrap">{notes}</p>}
                           </div>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-5 py-3">
+                        )}
+                      </Card>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+            <div className="flex flex-wrap items-center justify-between gap-3 py-2">
               <p className="text-xs text-muted">
                 {page && page.totalElements > 0
                   ? t("reports.paginationSummary", {
@@ -313,9 +435,10 @@ export default function ReportsPage() {
                     })
                   : t("reports.paginationEmpty")}
               </p>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2 max-sm:gap-1">
                 <Button
                   variant="secondary"
+                  className="max-sm:px-2"
                   icon={FiChevronLeft}
                   disabled={transactionsQuery.isFetching || !page || page.number === 0}
                   onClick={() => setPageNumber((current) => Math.max(0, current - 1))}
@@ -327,6 +450,7 @@ export default function ReportsPage() {
                 </span>
                 <Button
                   variant="secondary"
+                  className="max-sm:px-2"
                   icon={FiChevronRight}
                   disabled={transactionsQuery.isFetching || !page || page.number >= page.totalPages - 1}
                   onClick={() => setPageNumber((current) => current + 1)}
@@ -337,7 +461,7 @@ export default function ReportsPage() {
             </div>
           </>
         )}
-      </Card>
+      </div>
 
       {isAddOpen && (
         <Modal
@@ -359,8 +483,8 @@ export default function ReportsPage() {
                 value={draft.type}
                 onChange={handleTypeChange}
                 options={[
-                  { value: "expense", label: t("transactionOptions.kinds.expense") },
-                  { value: "income", label: t("transactionOptions.kinds.income") },
+                  { value: "expense", tone: "expense", label: t("transactionOptions.kinds.expense") },
+                  { value: "income", tone: "income", label: t("transactionOptions.kinds.income") },
                 ]}
               />
             </div>
@@ -402,14 +526,14 @@ export default function ReportsPage() {
               />
             </div>
             <div className="grid grid-cols-2 gap-3 max-[520px]:grid-cols-1">
-              <DropdownSelect
+              {cash ? <TextField label={t("reports.form.paymentLabel")} value="Cash" readOnly /> : <DropdownSelect
                 label={t("reports.form.paymentLabel")}
                 value={draft.paymentId}
                 placeholder={t("reports.form.choosePayment")}
                 options={methods.map((method) => ({ value: method.id, label: method.name }))}
                 required
                 onChange={(value) => setField("paymentId", value)}
-              />
+              />}
               <DropdownSelect
                 label={t("reports.form.categoryLabel")}
                 value={draft.categoryId}
