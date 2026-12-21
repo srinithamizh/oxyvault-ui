@@ -23,7 +23,7 @@ function LoanDetails({ loan, pay, selected }: { loan: Loan; pay: () => void; sel
   const interest = (count ? loan.installments : loan.payments).reduce((sum, i) => sum + i.interest, 0);
   const settled = !loan.outstanding;
   const paid = loan.principal - loan.outstanding;
-  return <LendingCard title={loan.name} type={count ? "EMI" : "Flexible repayment"} selected={selected}
+  return <LendingCard loan={loan} type={count ? "EMI" : "Flexible repayment"} selected={selected}
     action={!settled && <Button variant="secondary" icon={FiPlus} onClick={pay}>
       {next ? "Mark EMI " + next.sequenceNumber + " paid" : "Record repayment"}
     </Button>}>

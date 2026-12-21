@@ -15,7 +15,7 @@ export default function SavingsDetails({ loan, pay, selected }: { selected: bool
   const interest = payout?.interest ?? loan.expectedInterest ?? 0;
   const forecast = loan.kind === "RD" ? count * loan.firstContribution! : loan.principal;
   const due = complete ? maturity : contributionDate(loan.startDate!, loan.frequency!, paid);
-  return <LendingCard title={loan.name} type={loan.kind && loan.kind !== "DEBIT" ? investmentTypes[loan.kind] : "Investment"} selected={selected}
+  return <LendingCard loan={loan} type={loan.kind && loan.kind !== "DEBIT" ? investmentTypes[loan.kind] : "Investment"} selected={selected}
     action={!loan.settledOn && loan.outstanding > 0 && <Button variant="secondary" icon={complete ? FiArrowDownLeft : FiPlus}
       disabled={complete && !variable && maturity > today()} onClick={pay}>
       {complete ? "Record payout" : "Add contribution"}

@@ -2,7 +2,7 @@ import type { CellHookData } from "jspdf-autotable";
 import { itemHistory } from "./itemHistory";
 import { renderPdf } from "../ReportsPage/statementPdf";
 import { money } from "../ReportsPage/statement";
-import type { Item } from "./PlansPage";
+import type { Item, Plan } from "./PlansPage";
 
 const clean = (value: string) => value.replace(/[\p{Cc}\u202a-\u202e\u2066-\u2069]/gu, " ");
 const paise = (value: number) => BigInt(value.toFixed(2).replace(".", ""));
@@ -94,7 +94,8 @@ function planMetric(label: string, amount: bigint, icon: "in" | "out" | "clock")
   return { label, value: money(amount), icon, color, background };
 }
 
-export function planPdf(name: string, items: Item[], generated: Date) {
+export function planPdf(name: string, items: Item[], generated: Date, planStatus: Plan["status"] = "ACTIVE") {
+  const closed = planStatus !== "ACTIVE";
   const paid = { INCOME: 0n, EXPENSE: 0n };
   const due = { INCOME: 0n, EXPENSE: 0n };
   const rows: PlanRow[] = [];
@@ -139,12 +140,12 @@ export function planPdf(name: string, items: Item[], generated: Date) {
     }
   }
   return renderPdf({
-    title: "Expense Plan", subtitle: clean(name), generated,
+    title: closed ? (planStatus === "COMPLETED" ? "Expense Plan - Completed" : "Expense Plan - Cancelled") : "Expense Plan", subtitle: clean(name), generated,
     metrics: [
       planMetric("Income received", paid.INCOME, "in"),
       planMetric("Expense paid", paid.EXPENSE, "out"),
-      planMetric("To receive", due.INCOME, "clock"),
-      planMetric("To pay", due.EXPENSE, "clock"),
+      planMetric(closed ? "Unreceived at close" : "To receive", due.INCOME, "clock"),
+      planMetric(closed ? "Unpaid at close" : "To pay", due.EXPENSE, "clock"),
     ],
     headings: ["Item / payment", "Status / source", "Date", "Total", "Paid", "Due"],
     widths, amountColors: [ink, green, red], tableStyle: planTable(rows),

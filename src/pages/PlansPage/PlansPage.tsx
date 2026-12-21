@@ -1,4 +1,6 @@
+import PlanStatus from "./PlanStatus";
 import { itemHistory } from "./itemHistory";
+import PlanActions from "./PlanActions";
 import PlanDownload from "./PlanDownload";
 import { useTranslation } from "react-i18next";
 import { useState, type FormEvent } from "react";
@@ -20,7 +22,9 @@ import { refreshFinances } from "@/data/accountSync";
 import { apiRequest } from "@/services/apiClient/apiClient";
 import { localDay } from "../ReportsPage/reportDates";
 
-interface Plan {
+export interface Plan {
+  status: "ACTIVE" | "COMPLETED" | "CANCELLED";
+  closedAt: string | null;
   id: string;
   name: string;
   incomeReceived: number;
@@ -68,6 +72,7 @@ function PlanView({ id, open }: { id: string | null; open: (id: string) => void 
     meta: { requiresAuth: true },
   });
   const query = plan ? details : plans;
+  const closed = !!plan && plan.status !== "ACTIVE";
   return (
     <div className="flex flex-col gap-5 [overflow-wrap:anywhere]">
       {id && <Link to="/plans" className="inline-flex w-fit items-center gap-2 text-sm text-accent-dark"><FiArrowLeft /> Expense Plans</Link>}
@@ -76,10 +81,12 @@ function PlanView({ id, open }: { id: string | null; open: (id: string) => void 
           ? "Only recorded payments and receipts appear in Reports."
           : "Group income, expenses and upcoming payments by event or project."} />
         <div className="ml-auto flex flex-wrap justify-end gap-2">
-          {plan && <PlanDownload id={plan.id} name={plan.name} />}
-          <Button mobileIconOnly icon={FiPlus} onClick={() => setDialog(plan ? "item" : "plan")}>
+          {plan && <PlanStatus key={plan.status} plan={plan} />}
+          {plan && <PlanActions key={plan.status + "-actions"} plan={plan} detail />}
+          {plan && <PlanDownload id={plan.id} name={plan.name} status={plan.status} />}
+          {!closed && <Button mobileIconOnly icon={FiPlus} onClick={() => setDialog(plan ? "item" : "plan")}>
             {plan ? "Add item" : "New plan"}
-          </Button>
+          </Button>}
         </div>
       </div>
       {query.isError ? <Button variant="secondary" onClick={() => void query.refetch()}>Unable to load. Retry</Button>
@@ -90,10 +97,17 @@ function PlanView({ id, open }: { id: string | null; open: (id: string) => void 
           {plans.data?.map(p => <PlanRow key={p.id} plan={p} />)}
           {!plans.data?.length && <Card className="col-span-full text-center text-sm text-muted">Create your first plan, such as Marriage Expense, to track payments together.</Card>}
         </div>}
-      {dialog && <PlanDialog key={id} mode={dialog} plan={plan} onClose={() => setDialog(undefined)}
+      {dialog && !closed && <PlanDialog key={id} mode={dialog} plan={plan} onClose={() => setDialog(undefined)}
         onCreated={open} />}
     </div>
   );
+}
+
+function metricLabel(plan: Plan, key: keyof Plan, label: string) {
+  if (plan.status === "ACTIVE") return label;
+  if (key === "toPay") return "Unpaid at close";
+  if (key === "toReceive") return "Unreceived at close";
+  return label;
 }
 
 const metrics = [
@@ -105,52 +119,65 @@ const metrics = [
 
 function PlanRow({ plan }: { plan: Plan }) {
   return (
-    <Link to={`?plan=${plan.id}`} className="@container rounded-2xl">
-      <Card className="grid grid-cols-[1fr_auto] items-center gap-4 max-[520px]:p-4 @min-[800px]:grid-cols-[1fr_3fr_auto]">
+    <div className="@container">
+      <Card className="relative grid grid-cols-[1fr_auto] items-center gap-4 max-[520px]:p-4 @min-[800px]:grid-cols-[1fr_3fr_auto]">
         <h2 className="flex items-center gap-3 font-semibold">
           <FiFolder aria-hidden="true" className="shrink-0 text-accent-dark" size={22} />
-          {plan.name}
+          <Link className="min-w-0 after:absolute after:inset-0 after:rounded-2xl focus-visible:after:outline-2"
+            to={`?plan=${plan.id}`}>{plan.name}
+            {plan.status !== "ACTIVE" && <span className="mt-1 block text-xs font-medium text-muted">
+              {plan.status === "COMPLETED" ? "Completed" : "Cancelled"}
+            </span>}
+          </Link>
         </h2>
         <dl className="col-span-full row-start-2 grid grid-cols-2 gap-4 border-t border-border pt-4 @min-[560px]:grid-cols-4 @min-[800px]:col-span-1 @min-[800px]:row-start-auto @min-[800px]:border-t-0 @min-[800px]:pt-0">
           {metrics.map(({ key, label, icon: Icon, tone }) => (
             <div key={key}>
               <dt className="flex items-center gap-1.5 text-xs font-medium text-muted">
                 <Icon aria-hidden="true" size={16} className={`shrink-0 ${tone}`} />
-                {label}
+                {metricLabel(plan, key, label)}
               </dt>
               <dd className={`mt-1 text-sm font-bold tabular-nums ${tone}`}>{money.format(plan[key])}</dd>
             </div>
           ))}
         </dl>
-        <FiChevronRight aria-hidden="true" className="text-muted" />
+        <div className="flex items-center gap-1">
+          <PlanActions plan={plan} />
+          <FiChevronRight aria-hidden="true" className="text-muted" />
+        </div>
       </Card>
-    </Link>
+    </div>
   );
 }
 
 function PlanDetails({ plan, items, addPayment }: { plan: Plan; items: Item[]; addPayment: (item: Item) => void }) {
   const today = localDay(new Date().toISOString());
+  const closed = plan.status !== "ACTIVE";
   return <>
+    {closed && <p className="rounded-xl bg-accent-soft p-3 text-sm text-accent-dark">
+      <strong>{plan.status === "COMPLETED" ? "Completed" : "Cancelled"}{plan.closedAt && " · " + date(plan.closedAt)}</strong>
+      {" "}Plan closed. Outstanding amounts are shown as of closure. Reopen to make changes.
+    </p>}
     <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
       {metrics.map(({ key, label, icon: Icon, tone }) =>
         <Card key={key} className="max-[520px]:p-3">
           <div className="flex items-center gap-1.5 text-xs text-muted">
             <Icon aria-hidden="true" size={16} className={`shrink-0 ${tone}`} />
-            {label}
+            {metricLabel(plan, key, label)}
           </div>
           <div className={`mt-2 font-bold tabular-nums ${tone}`}>{money.format(plan[key])}</div>
         </Card>)}
     </div>
-    {!items.length && <Card className="text-center text-sm text-muted">Add income or an expense to start this plan.</Card>}
+    {!items.length && <Card className="text-center text-sm text-muted">{closed ? "No items recorded." : "Add income or an expense to start this plan."}</Card>}
     <div className="grid grid-cols-1 gap-4">
-      {items.map(item => <ItemCard key={item.id} item={item} planId={plan.id} today={today} onPay={() => addPayment(item)} />)}
+      {items.map(item => <ItemCard key={item.id + plan.status} closed={closed} item={item} planId={plan.id} today={today} onPay={() => addPayment(item)} />)}
     </div>
   </>;
 }
 
 const compactMoney = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", minimumFractionDigits: 0 });
 
-function ItemCard({ item, planId, today, onPay }: { item: Item; planId: string; today: string; onPay: () => void }) {
+function ItemCard({ item, planId, today, onPay, closed }: { closed: boolean; item: Item; planId: string; today: string; onPay: () => void }) {
   const income = item.kind === "INCOME";
   const Arrow = income ? FiArrowDownLeft : FiArrowUpRight;
   const [adjusting, setAdjusting] = useState(false);
@@ -186,7 +213,7 @@ function ItemCard({ item, planId, today, onPay }: { item: Item; planId: string; 
           <span className={`ml-auto shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${
             pending || refund ? "bg-accent-soft text-accent-dark" : "bg-success-soft text-success-text"
           }`}>
-            {refund ? "Refund due" : pending ? "Pending" : "Settled"}
+            {refund ? "Refund due" : pending ? (closed ? "Open at close" : "Pending") : "Settled"}
           </span>
           <FiChevronDown aria-hidden="true" className={`pointer-events-none shrink-0 text-muted transition-transform ${expanded ? "rotate-180" : ""}`} />
         </div>
@@ -196,7 +223,7 @@ function ItemCard({ item, planId, today, onPay }: { item: Item; planId: string; 
           <div><dt className="text-muted">{refund ? "Refund due" : "Due"}</dt><dd className="mt-1 text-base font-bold text-danger">{compactMoney.format(refund ? item.refundDue : item.remaining)}</dd></div>
         </dl>
         {item.total !== item.quote && <p className="text-xs text-muted">Original quote: {money.format(item.quote)}</p>}
-        {pending && item.dueDate && <p className={item.dueDate < today ? "text-sm text-danger" : "text-sm text-muted"}>
+        {!closed && pending && item.dueDate && <p className={item.dueDate < today ? "text-sm text-danger" : "text-sm text-muted"}>
           {item.dueDate < today ? "Overdue" : "Due"} · {date(item.dueDate + "T00:00:00")}
         </p>}
       </div>
@@ -230,10 +257,10 @@ function ItemCard({ item, planId, today, onPay }: { item: Item; planId: string; 
           </div>
           );
         })}
-        <div className="flex flex-wrap gap-2">
+        {!closed && <div className="flex flex-wrap gap-2">
           {!income && <Button variant="secondary" className="grow" onClick={() => setAdjusting(true)}>Adjust final cost</Button>}
           {(pending || refund) && <Button className="grow" onClick={onPay}>{refund ? "Record refund" : "Add payment"}</Button>}
-        </div>
+        </div>}
       </div>
       {adjusting && <CostDialog key={item.total + ":" + paid} item={item} planId={planId} close={() => setAdjusting(false)} />}
     </Card>

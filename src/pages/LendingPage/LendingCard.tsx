@@ -1,16 +1,19 @@
+import DeleteLoan from "./DeleteLoan";
+import type { Loan } from "./loans";
 import { useId, useState, type ReactNode } from "react";
 import { FiChevronDown, FiChevronUp } from "react-icons/fi";
 import Button from "@/components/Button/Button";
 
 interface Props {
-  title: string;
+  loan: Loan;
   type: string;
   selected: boolean;
   action?: ReactNode;
   children: ReactNode;
 }
 
-export default function LendingCard({ title, type, selected, action, children }: Props) {
+export default function LendingCard({ loan, type, selected, action, children }: Props) {
+  const title = loan.name;
   const [open, setOpen] = useState(selected);
   const detailsId = useId();
   return <article aria-label={title} className={"mt-4 min-w-0 rounded-xl border p-4 " + (selected ? "border-accent" : "border-border")}>
@@ -31,7 +34,7 @@ export default function LendingCard({ title, type, selected, action, children }:
       </div>
     </div>
     <div id={detailsId} hidden={!open} className="mt-4 border-t border-border pt-4">
-      {open && children}
+      {open && <>{children}<DeleteLoan loan={loan} /></>}
     </div>
   </article>;
 }

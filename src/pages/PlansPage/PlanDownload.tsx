@@ -4,9 +4,9 @@ import Button from "@/components/Button/Button";
 import { apiRequest } from "@/services/apiClient/apiClient";
 import { getSession } from "@/services/sessionState/sessionState";
 import { localDay } from "../ReportsPage/reportDates";
-import type { Item } from "./PlansPage";
+import type { Item, Plan } from "./PlansPage";
 
-export default function PlanDownload({ id, name }: { id: string; name: string }) {
+export default function PlanDownload({ id, name, status }: Pick<Plan, "id" | "name" | "status">) {
   const active = useRef<AbortController | null>(null);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -22,7 +22,7 @@ export default function PlanDownload({ id, name }: { id: string; name: string })
     try {
       const items = await apiRequest<Item[]>("/plans/" + id, { signal: controller.signal });
       const generated = new Date();
-      const blob = await (await import("./planPdf")).planPdf(name, items, generated);
+      const blob = await (await import("./planPdf")).planPdf(name, items, generated, status);
       if (controller.signal.aborted || session !== getSession()) return;
       const link = document.createElement("a");
       const url = URL.createObjectURL(blob);

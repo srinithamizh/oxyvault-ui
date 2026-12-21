@@ -1,3 +1,4 @@
+import QuickAdd from "@/features/quickAdd/QuickAdd";
 import SiteFooter from "@/components/SiteFooter/SiteFooter";
 import AccountAppearance from "@/theme/AccountAppearance";
 import ScheduleGate from "@/pages/ScheduledPage/ScheduleGate";
@@ -23,7 +24,8 @@ export default function AppShell() {
   }, [client, userId]);
   const { pathname } = useLocation();
   const [collapsed, setCollapsed] = useState(false);
-  const shouldLoadSharedData = pathname === "/dashboard" || pathname === "/reports" || pathname === "/scheduled" || pathname === "/plans";
+  const [quickOpen, setQuickOpen] = useState(false);
+  const shouldLoadSharedData = quickOpen || pathname === "/dashboard" || pathname === "/reports" || pathname === "/scheduled" || pathname === "/plans";
 
   // The route guard keeps signed-out users out; this only narrows the type.
   if (!user) return null;
@@ -51,6 +53,7 @@ export default function AppShell() {
                 <SiteFooter />
               </div>
             </div>
+            <QuickAdd open={quickOpen} setOpen={setQuickOpen} />
             <MobileNav />
           </div>
         </TransactionCategoriesProvider>

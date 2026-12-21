@@ -54,3 +54,25 @@ html:has(.modal-backdrop) {
     min-width: 0;
   }
 }
+
+.modal-backdrop[data-placement="quick"] {
+  align-items: flex-end;
+  justify-content: flex-end;
+}
+
+.modal-backdrop[data-placement="quick"] .modal-panel {
+  max-width: 450px;
+}
+
+@media (max-width: 800px) {
+  .modal-backdrop[data-placement="quick"] {
+    padding-inline: 0;
+    padding-bottom: 0;
+  }
+
+  .modal-backdrop[data-placement="quick"] .modal-panel {
+    max-width: none;
+    border-radius: 20px 20px 0 0;
+    padding-bottom: max(var(--inset), env(safe-area-inset-bottom));
+  }
+}

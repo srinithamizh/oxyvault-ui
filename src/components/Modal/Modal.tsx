@@ -6,13 +6,14 @@ import "./Modal.css";
 import IconButton from "@/components/IconButton/IconButton";
 
 export interface ModalProps {
+  placement?: "center" | "quick";
   title: string;
   description?: string;
   onClose: () => void;
   children: ReactNode;
 }
 
-export default function Modal({ title, description, onClose, children }: ModalProps) {
+export default function Modal({ placement, title, description, onClose, children }: ModalProps) {
   const { t } = useTranslation();
   const titleId = useId();
   const descriptionId = useId();
@@ -60,6 +61,7 @@ export default function Modal({ title, description, onClose, children }: ModalPr
     <div
       ref={backdropRef}
       data-testid="modal-backdrop"
+      data-placement={placement}
       className="modal-backdrop fixed inset-x-0 top-0 z-[100] flex items-center justify-center bg-[rgba(6,15,12,0.58)] backdrop-blur-[4px]"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onClose();
