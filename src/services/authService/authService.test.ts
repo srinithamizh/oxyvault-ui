@@ -1,7 +1,7 @@
 import { AuthError, checkUsernameAvailable, login, logout, register } from "./authService";
 import { fakeBackend } from "@/test/fakeBackend";
 import { fullNameOf, seedUsers } from "@/test/mockUsers";
-import { getAccessToken, setAccessToken } from "@/services/tokenStore/tokenStore";
+import { getSession, beginSession } from "@/services/sessionState/sessionState";
 
 const seed = seedUsers[0];
 const newAccount = {
@@ -16,13 +16,12 @@ describe("authService", () => {
   beforeEach(() => fakeBackend.install());
 
   describe("login", () => {
-    it("returns the bearer token and the user for valid credentials", async () => {
+    it("returns only the user for valid credentials", async () => {
       const session = await login({ identifier: seed.email, password: seed.password });
       expect(session).toEqual({
-        accessToken: "token-u-1",
         user: { id: "u-1", name: fullNameOf(seed), username: seed.username, email: seed.email, role: "admin" },
       });
-      expect(fakeBackend.callsTo("/profile")[0].headers.Authorization).toBe(`Bearer token-${seed.id}`);
+      expect(fakeBackend.callsTo("/profile")[0].headers.Authorization).toBeUndefined();
     });
 
     it("accepts the username as the identifier, ignoring case and whitespace", async () => {
@@ -31,9 +30,8 @@ describe("authService", () => {
       });
     });
 
-    it("loads a token-only login response using the bearer token and normalizes the profile role", async () => {
+    it("loads the profile using the cookie and normalizes the profile role", async () => {
       await expect(login({ identifier: seed.email, password: seed.password })).resolves.toEqual({
-        accessToken: `token-${seed.id}`,
         user: {
           id: seed.id,
           name: fullNameOf(seed),
@@ -44,12 +42,13 @@ describe("authService", () => {
       });
     });
 
-    it("posts to /auth/login with no credentials or token", async () => {
+    it("posts to /auth/login with credentials and a CSRF header", async () => {
       await login({ identifier: seed.email, password: seed.password });
       const [request] = fakeBackend.callsTo("/auth/login");
       expect(request.method).toBe("POST");
       expect(request.body).toEqual({ identifier: seed.email, password: seed.password });
-      expect(request.init.credentials).toBe("omit");
+      expect(request.init.credentials).toBe("include");
+      expect(request.headers["X-OxyVault-Client"]).toBe("web");
       expect(request.init.cache).toBe("no-store");
       expect(request.headers.Authorization).toBeUndefined();
     });
@@ -111,23 +110,25 @@ describe("authService", () => {
     });
 
     describe("logout", () => {
-      it("posts with the bearer token and clears it after a successful response", async () => {
-        setAccessToken(`token-${seed.id}`);
+      it("posts with credentials and clears session state after a successful response", async () => {
+        await login({ identifier: seed.email, password: seed.password });
+        beginSession(seed.id);
 
         await expect(logout()).resolves.toBeUndefined();
 
         const [request] = fakeBackend.callsTo("/auth/logout");
         expect(request.method).toBe("POST");
-        expect(request.headers.Authorization).toBe(`Bearer token-${seed.id}`);
-        expect(getAccessToken()).toBeNull();
+        expect(request.headers.Authorization).toBeUndefined();
+        expect(getSession()).toBeNull();
       });
 
-      it("clears the local token when the backend logout request fails", async () => {
-        setAccessToken(`token-${seed.id}`);
+      it("keeps session state when the backend logout request fails", async () => {
+        await login({ identifier: seed.email, password: seed.password });
+        beginSession(seed.id);
         fakeBackend.failNext(500);
 
         await expect(logout()).rejects.toMatchObject({ code: "generic" });
-        expect(getAccessToken()).toBeNull();
+        expect(getSession()).toEqual({ userId: seed.id });
       });
     });
 

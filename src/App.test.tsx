@@ -12,7 +12,7 @@ import { getPaymentMethods } from "@/services/paymentMethodsService/paymentMetho
 import { getCategories } from "@/services/transactionCategoriesService/transactionCategoriesService";
 import { testSources } from "@/test/fixtures/sources";
 import { testPaymentMethods } from "@/test/fixtures/paymentMethods";
-import { setAccessToken } from "@/services/tokenStore/tokenStore";
+import { beginSession } from "@/services/sessionState/sessionState";
 import { getTransactions } from "@/services/transactionsService/transactionsService";
 
 vi.mock("@/services/authService/authService", async () => {
@@ -71,7 +71,7 @@ describe("App routing", () => {
     vi.mocked(getSources).mockResolvedValue(testSources);
     vi.mocked(getPaymentMethods).mockResolvedValue(testPaymentMethods);
     vi.mocked(getCategories).mockResolvedValue([]);
-    setAccessToken("test-token");
+    beginSession("test-token");
     renderWithProviders(<App />, {
       route: "/dashboard",
       initialSources: null,
@@ -106,7 +106,7 @@ describe("App routing", () => {
       totalElements: 0,
       totalPages: 0,
     });
-    setAccessToken("test-token");
+    beginSession("test-token");
     renderWithProviders(<App />, {
       route: "/admin/users",
       initialSources: null,

@@ -556,7 +556,7 @@ export default function ReportsPage() {
               />
             </div>
             {formError && <p role="alert" className="text-[11px] text-danger">{formError}</p>}
-            <div className="mt-1 flex justify-end gap-2 border-t border-border pt-[15px]">
+            <div className="modal-actions mt-1">
               <Button variant="secondary" onClick={closeForm} disabled={createMutation.isPending || updateMutation.isPending}>
                 {t("common.cancel")}
               </Button>
@@ -581,7 +581,7 @@ export default function ReportsPage() {
         >
           <p className="font-semibold text-fg">{deletingTransaction.description}</p>
           {deleteError && <p role="alert" className="mt-3 text-[11px] text-danger">{deleteError}</p>}
-          <div className="mt-5 flex justify-end gap-2 border-t border-border pt-[15px]">
+          <div className="modal-actions mt-5">
             <Button
               variant="secondary"
               disabled={deleteMutation.isPending}

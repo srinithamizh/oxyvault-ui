@@ -4,7 +4,7 @@ import ManageSourcesPage from "./ManageSourcesPage";
 import { renderWithProviders } from "@/test/renderWithProviders";
 import { createSource, deleteSource, getSources, updateSource } from "@/services/sourcesService/sourcesService";
 import { testSources } from "@/test/fixtures/sources";
-import { setAccessToken } from "@/services/tokenStore/tokenStore";
+import { beginSession } from "@/services/sessionState/sessionState";
 
 vi.mock("@/services/sourcesService/sourcesService", () => ({
   getSources: vi.fn(),
@@ -136,7 +136,7 @@ describe("ManageSourcesPage", () => {
   });
 
   it("creates the default cash source when the backend has none", async () => {
-    setAccessToken("test-token");
+    beginSession("test-token");
     vi.mocked(createSource).mockResolvedValue({ id: "cash-default", type: "cash", name: "Cash", balance: 0 });
     vi.mocked(getSources).mockResolvedValue([]);
 

@@ -162,7 +162,7 @@ export default function SourceFormModal({ source, onSave, onClose, error }: Sour
 
         {error && <p role="alert" className="text-[11px] text-danger">{error}</p>}
 
-        <div className="mt-1 flex justify-end gap-2 border-t border-border pt-[15px]">
+        <div className="modal-actions mt-1">
           <Button variant="secondary" onClick={onClose} disabled={saving}>
             {t("common.cancel")}
           </Button>

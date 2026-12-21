@@ -47,7 +47,6 @@ export function renderWithProviders(
   }: RenderOptions = {},
 ) {
   const queryClient = createQueryClient();
-  if (user) queryClient.setQueryData(["schedule-notifications", user.id], { failures: [] });
   const shouldLoadSharedData = route === "/" || route === "/dashboard" || route === "/reports";
 const content =
   user === null ? (

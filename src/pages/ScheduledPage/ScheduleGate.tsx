@@ -1,6 +1,6 @@
 import TextField from "@/components/TextField/TextField";
-import { useEffect, useRef, useState, type ReactNode } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useState, type ReactNode } from "react";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { FiAlertCircle } from "react-icons/fi";
 import { useAuth } from "@/hooks/useAuth/useAuth";
 import Button from "@/components/Button/Button";
@@ -50,30 +50,27 @@ function Resolution({ item, count, refresh }: { item: Schedule; count: number; r
 
 export default function ScheduleGate({ children }: { children: ReactNode }) {
   const { user, logout } = useAuth();
-  const client = useQueryClient();
+  const [logoutFailed, setLogoutFailed] = useState(false);
+  const [blocked, setBlocked] = useState(false);
   const alerts = useQuery({
-    queryKey: ["schedule-notifications", user?.id], queryFn: notifications,
-    refetchInterval: 10000, refetchOnWindowFocus: true, meta: { requiresAuth: true },
+    queryKey: ["schedule-notifications", user?.id], queryFn: async () => {
+      const result = await notifications();
+      setBlocked(false);
+      return result;
+    },
+    refetchOnWindowFocus: true, meta: { requiresAuth: true, showGlobalLoader: false },
   });
-  const last = useRef<string | null | undefined>(undefined);
   const { refetch } = alerts;
   useEffect(() => {
-    const refresh = () => { void refetch(); };
+    const refresh = () => {
+      setBlocked(true);
+      void refetch({ cancelRefetch: false });
+    };
     window.addEventListener("schedule-blocked", refresh);
     return () => window.removeEventListener("schedule-blocked", refresh);
   }, [refetch]);
-  useEffect(() => {
-    if (!alerts.data) return;
-    const latest = alerts.data.latest ?? null;
-    if (last.current !== undefined && latest !== last.current) {
-      for (const key of ["sources", "paymentMethods", "transactionCategories", "dashboard", "transactions", "loans", "investments", "schedules"]) {
-        void client.invalidateQueries({ queryKey: [key] });
-      }
-    }
-    last.current = latest;
-  }, [alerts.data, client]);
   const failed = alerts.data?.failures[0];
-  if (alerts.data && !failed && !alerts.isError) return children;
+  if (!failed && !blocked) return children;
   return <main className="grid min-h-screen place-items-center p-4">
     <Card className="flex w-full max-w-lg flex-col gap-4">
       {failed ? <SourcesProvider autoCreateCash={false}><PaymentMethodsProvider>
@@ -82,7 +79,8 @@ export default function ScheduleGate({ children }: { children: ReactNode }) {
         <p role="alert">Unable to check scheduled transactions.</p>
         <Button onClick={() => void refetch()}>Try again</Button>
       </> : <p role="status">Checking scheduled transactions…</p>}
-      <Button variant="ghost" onClick={() => void logout()}>Sign out</Button>
+      {logoutFailed && <p role="alert">Could not sign out. Please try again.</p>}
+      <Button variant="ghost" onClick={() => logout().catch(() => setLogoutFailed(true))}>Sign out</Button>
     </Card>
   </main>;
 }

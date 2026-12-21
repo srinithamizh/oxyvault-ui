@@ -1,5 +1,5 @@
 import { apiRequest } from "@/services/apiClient/apiClient";
-import { getAccessToken } from "@/services/tokenStore/tokenStore";
+import { getSession } from "@/services/sessionState/sessionState";
 import {
   createSource,
   deleteSource,
@@ -11,8 +11,8 @@ vi.mock("@/services/apiClient/apiClient", () => ({
   apiRequest: vi.fn(),
 }));
 
-vi.mock("@/services/tokenStore/tokenStore", () => ({
-  getAccessToken: vi.fn(),
+vi.mock("@/services/sessionState/sessionState", () => ({
+  getSession: vi.fn(),
 }));
 
 const backendSources = [
@@ -50,7 +50,7 @@ const backendSources = [
 describe("sourcesService", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(getAccessToken).mockReturnValue("test-token");
+    vi.mocked(getSession).mockReturnValue({ userId: "test" });
   });
 
   it("loads authenticated sources and omits backend-only fields", async () => {
@@ -89,11 +89,11 @@ describe("sourcesService", () => {
     ]);
   });
 
-  it("does not make requests without an access token", async () => {
-    vi.mocked(getAccessToken).mockReturnValue(null);
+  it("does not make requests without a session", async () => {
+    vi.mocked(getSession).mockReturnValue(null);
 
-    await expect(getSources()).rejects.toThrow("An access token is required");
-    await expect(createSource({ type: "cash", name: "Cash", balance: 0 })).rejects.toThrow("An access token is required");
+    await expect(getSources()).rejects.toThrow("A session is required");
+    await expect(createSource({ type: "cash", name: "Cash", balance: 0 })).rejects.toThrow("A session is required");
     expect(apiRequest).not.toHaveBeenCalled();
   });
 

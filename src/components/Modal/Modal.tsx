@@ -1,7 +1,8 @@
-import { useEffect, useId, useRef, type ReactNode } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { FiX } from "react-icons/fi";
+import "./Modal.css";
 import IconButton from "@/components/IconButton/IconButton";
 
 export interface ModalProps {
@@ -9,15 +10,33 @@ export interface ModalProps {
   description?: string;
   onClose: () => void;
   children: ReactNode;
-  bounded?: boolean;
 }
 
-export default function Modal({ title, description, onClose, children, bounded = false }: ModalProps) {
+export default function Modal({ title, description, onClose, children }: ModalProps) {
   const { t } = useTranslation();
   const titleId = useId();
   const descriptionId = useId();
+  const backdropRef = useRef<HTMLDivElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
   const onCloseRef = useRef(onClose);
+
+  // The software keyboard can shrink and pan the visual viewport without changing 100dvh.
+  useLayoutEffect(() => {
+    const viewport = window.visualViewport;
+    const backdrop = backdropRef.current;
+    if (!viewport || !backdrop) return;
+    const fitViewport = () => {
+      backdrop.style.top = viewport.offsetTop + "px";
+      backdrop.style.height = viewport.height + "px";
+    };
+    fitViewport();
+    viewport.addEventListener("resize", fitViewport);
+    viewport.addEventListener("scroll", fitViewport);
+    return () => {
+      viewport.removeEventListener("resize", fitViewport);
+      viewport.removeEventListener("scroll", fitViewport);
+    };
+  }, []);
 
   useEffect(() => {
     onCloseRef.current = onClose;
@@ -39,8 +58,9 @@ export default function Modal({ title, description, onClose, children, bounded =
 
   return createPortal(
     <div
+      ref={backdropRef}
       data-testid="modal-backdrop"
-      className="fixed inset-0 z-[100] grid place-items-center bg-[rgba(6,15,12,0.58)] p-5 backdrop-blur-[4px]"
+      className="modal-backdrop fixed inset-x-0 top-0 z-[100] flex items-center justify-center bg-[rgba(6,15,12,0.58)] backdrop-blur-[4px]"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
@@ -52,10 +72,10 @@ export default function Modal({ title, description, onClose, children, bounded =
         aria-labelledby={titleId}
         aria-describedby={description ? descriptionId : undefined}
         tabIndex={-1}
-        className={(bounded ? "flex max-h-[calc(100dvh-2.5rem)] min-w-0 flex-col " : "") + "w-[min(550px,100%)] rounded-[17px] bg-surface p-[22px] shadow-[0_25px_70px_rgba(0,0,0,0.25)] outline-none max-[520px]:p-[18px]"}
+        className="modal-panel max-h-full w-full min-w-0 max-w-[550px] overflow-y-auto overscroll-contain rounded-[17px] bg-surface shadow-[0_25px_70px_rgba(0,0,0,0.25)] outline-none"
       >
         <div className="mb-5 flex shrink-0 justify-between gap-4">
-          <div>
+          <div className="min-w-0">
             <h2 id={titleId} className="text-[19px]">
               {title}
             </h2>

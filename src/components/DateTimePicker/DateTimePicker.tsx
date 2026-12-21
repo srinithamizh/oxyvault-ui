@@ -128,7 +128,7 @@ export default function DateTimePicker({ label, value, required = false, onChang
         <div
           role="dialog"
           aria-label={label}
-          className="absolute left-0 top-full z-[150] mt-2 w-[min(20rem,calc(100vw-3rem))] rounded-xl border border-border bg-surface p-4 shadow-card"
+          className="absolute left-0 top-full z-[150] mt-2 w-[min(20rem,calc(100vw-3rem))] max-[520px]:static max-[520px]:w-full rounded-xl border border-border bg-surface p-4 shadow-card"
         >
           <div className="mb-3 flex items-center justify-between">
             <button
@@ -174,7 +174,7 @@ export default function DateTimePicker({ label, value, required = false, onChang
                     new Date(visibleMonth.getFullYear(), visibleMonth.getMonth(), day),
                   )}
                   onClick={() => chooseDay(day)}
-                  className={`mx-auto grid h-9 w-9 place-items-center rounded-full text-sm transition-colors focus-visible:outline-2 focus-visible:outline-accent ${
+                  className={`mx-auto grid h-9 w-full max-w-9 place-items-center rounded-full text-sm transition-colors focus-visible:outline-2 focus-visible:outline-accent ${
                     isSelected ? "bg-accent text-white" : "text-fg hover:bg-accent-soft hover:text-accent-dark"
                   }`}
                 >
@@ -186,7 +186,7 @@ export default function DateTimePicker({ label, value, required = false, onChang
 
           <div className="mt-4 border-t border-border pt-3">
             <div className="mb-2 text-xs font-semibold text-muted">Time</div>
-            <div className="flex items-center justify-between gap-1.5">
+            <div className="flex flex-wrap items-center justify-between gap-1.5">
               <label className="sr-only" htmlFor={`${id}-hour`}>Hour</label>
               <input
                 id={`${id}-hour`}

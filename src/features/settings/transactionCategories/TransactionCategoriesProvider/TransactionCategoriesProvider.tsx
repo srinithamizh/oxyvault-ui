@@ -12,7 +12,7 @@ import {
   updateCategory as updateCategoryRequest,
 } from "@/services/transactionCategoriesService/transactionCategoriesService";
 import { queryKeys } from "@/data/queryClient";
-import { getAccessToken } from "@/services/tokenStore/tokenStore";
+import { getSession } from "@/services/sessionState/sessionState";
 import type { TransactionCategory, TransactionCategoryInput } from "@/types/transactionOptions";
 
 interface TransactionCategoriesProviderProps {
@@ -32,7 +32,7 @@ export default function TransactionCategoriesProvider({
   const categoriesQuery = useQuery({
     queryKey,
     queryFn: getCategories,
-    enabled: shouldLoad && !isInitializing && user !== null && Boolean(getAccessToken()),
+    enabled: shouldLoad && !isInitializing && user !== null && Boolean(getSession()),
     staleTime: Infinity,
     initialData: initialCategories,
     meta: { requiresAuth: true },

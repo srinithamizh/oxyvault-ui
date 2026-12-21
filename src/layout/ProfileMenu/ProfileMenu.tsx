@@ -16,6 +16,7 @@ export default function ProfileMenu({ user }: { user: UserSummary }) {
   const { logout } = useAuth();
   const [open, setOpen] = useState(false);
   const [confirmingLogout, setConfirmingLogout] = useState(false);
+  const [logoutFailed, setLogoutFailed] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
   useDismiss(containerRef, open, () => setOpen(false));
@@ -68,13 +69,14 @@ export default function ProfileMenu({ user }: { user: UserSummary }) {
         </div>
       )}
 
+      {logoutFailed && <p role="alert">{t("logoutDialog.failed")}</p>}
       {confirmingLogout && (
         <LogoutDialog
           onCancel={() => setConfirmingLogout(false)}
           onConfirm={() => {
             setConfirmingLogout(false);
-            // The local session is cleared even if the server call fails, so there is nothing to show.
-            logout().catch(() => {});
+            setLogoutFailed(false);
+            logout().catch(() => setLogoutFailed(true));
           }}
         />
       )}

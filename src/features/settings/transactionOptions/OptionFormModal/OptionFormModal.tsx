@@ -66,7 +66,7 @@ export default function OptionFormModal({ variant, option, takenNames, onSave, o
             ]}
           />
         )}
-        <div className="mt-1 flex justify-end gap-2 border-t border-border pt-[15px]">
+        <div className="modal-actions mt-1">
           <Button variant="secondary" onClick={onClose}>
             {t("common.cancel")}
           </Button>

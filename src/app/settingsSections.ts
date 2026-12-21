@@ -1,5 +1,5 @@
 import type { IconType } from "react-icons";
-import { BsSun, BsCreditCard2Back, BsCash, BsCardList} from "react-icons/bs";
+import { BsSun, BsCreditCard2Back, BsCash, BsCardList, BsClockHistory } from "react-icons/bs";
 import type { TranslationKey } from "@/types/i18n";
 
 export interface SettingsSection {
@@ -17,6 +17,7 @@ export const settingsSections: SettingsSection[] = [
   { labelKey: "settings.nav.sources", path: "sources", icon: BsCreditCard2Back },
   { labelKey: "settings.nav.paymentMethods", path: "payment-methods", icon: BsCash },
   { labelKey: "settings.nav.transactionCategories", path: "transaction-categories", icon: BsCardList },
+  { labelKey: "settings.nav.auditLogs", path: "audit-logs", icon: BsClockHistory },
 ];
 
 export const DEFAULT_SETTINGS_SECTION = settingsSections[0].path;

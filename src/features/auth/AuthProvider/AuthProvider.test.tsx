@@ -6,7 +6,7 @@ import AuthProvider from "./AuthProvider";
 import { useAuth } from "@/hooks/useAuth/useAuth";
 import { apiRequest, ApiError } from "@/services/apiClient/apiClient";
 import { AuthError, login, logout, register } from "@/services/authService/authService";
-import { getAccessToken } from "@/services/tokenStore/tokenStore";
+import { getSession } from "@/services/sessionState/sessionState";
 import { fullNameOf, seedUsers } from "@/test/mockUsers";
 import { createQueryClient } from "@/data/queryClient";
 
@@ -61,19 +61,19 @@ describe("AuthProvider", () => {
     expect(screen.getByTestId("who")).toHaveTextContent("signed out");
   });
 
-  it("signs in and persists the token for the current tab", async () => {
+  it("signs in without persisting credentials in browser storage", async () => {
     const user = userEvent.setup();
     renderProbe();
     await user.click(screen.getByRole("button", { name: "login" }));
 
     expect(await screen.findByText(fullNameOf(seedUsers[0]))).toBeInTheDocument();
-    expect(getAccessToken()).toBe("token-u-1");
+    expect(getSession()?.userId).toBe(seedUsers[0].id);
     expect(window.localStorage.length).toBe(0);
-    expect(window.sessionStorage.getItem("oxyvault-access-token")).toBe("token-u-1");
+    expect(window.sessionStorage.getItem("oxyvault-access-token")).toBeNull();
     expect(document.cookie).toBe("");
   });
 
-  it("sends the token on later API requests", async () => {
+  it("includes cookies on later API requests", async () => {
     const user = userEvent.setup();
     renderProbe();
     await user.click(screen.getByRole("button", { name: "login" }));
@@ -82,7 +82,8 @@ describe("AuthProvider", () => {
     const fetchStub = stubFetch();
     await apiRequest("/profile");
     const init = fetchStub.mock.calls[0] as unknown as [URL, RequestInit];
-    expect((init[1].headers as Record<string, string>).Authorization).toBe("Bearer token-u-1");
+    expect((init[1].headers as Record<string, string>).Authorization).toBeUndefined();
+    expect(init[1].credentials).toBe("include");
   });
 
   it("keeps the user signed out when login fails", async () => {
@@ -90,7 +91,7 @@ describe("AuthProvider", () => {
     renderProbe();
     await user.click(screen.getByRole("button", { name: "bad-login" }));
     expect(screen.getByTestId("who")).toHaveTextContent("signed out");
-    expect(getAccessToken()).toBeNull();
+    expect(getSession()).toBeNull();
   });
 
   it("passes the credentials to the auth service", async () => {
@@ -127,10 +128,10 @@ describe("AuthProvider", () => {
     await user.click(screen.getByRole("button", { name: "register" }));
     await waitFor(() => expect(register).toHaveBeenCalledTimes(1));
     expect(screen.getByTestId("who")).toHaveTextContent("signed out");
-    expect(getAccessToken()).toBeNull();
+    expect(getSession()).toBeNull();
   });
 
-  it("logout clears the user and the token", async () => {
+  it("logout clears the user and session state", async () => {
     const user = userEvent.setup();
     renderProbe();
     await user.click(screen.getByRole("button", { name: "login" }));
@@ -139,11 +140,10 @@ describe("AuthProvider", () => {
     await user.click(screen.getByRole("button", { name: "logout" }));
     expect(logout).toHaveBeenCalledTimes(1);
     expect(screen.getByTestId("who")).toHaveTextContent("signed out");
-    expect(getAccessToken()).toBeNull();
+    expect(getSession()).toBeNull();
   });
 
   it("restores a session after refresh by validating its token", async () => {
-    window.sessionStorage.setItem("oxyvault-access-token", "stored-token");
     stubFetch(200, {
       id: seedUsers[0].id,
       name: fullNameOf(seedUsers[0]),
@@ -155,8 +155,8 @@ describe("AuthProvider", () => {
     renderProbe();
 
     expect(await screen.findByText(fullNameOf(seedUsers[0]))).toBeInTheDocument();
-    expect(getAccessToken()).toBe("stored-token");
-    expect(window.sessionStorage.getItem("oxyvault-access-token")).toBe("stored-token");
+    expect(getSession()?.userId).toBe(seedUsers[0].id);
+    expect(window.sessionStorage.getItem("oxyvault-access-token")).toBeNull();
   });
 
   it("signs out when the backend rejects the token with 401", async () => {
@@ -168,7 +168,7 @@ describe("AuthProvider", () => {
     stubFetch(401, { message: "expired" });
     await expect(apiRequest("/profile")).rejects.toBeInstanceOf(ApiError);
     expect(await screen.findByText("signed out")).toBeInTheDocument();
-    expect(getAccessToken()).toBeNull();
+    expect(getSession()).toBeNull();
   });
 
   it("throws a helpful error when useAuth is used outside the provider", () => {

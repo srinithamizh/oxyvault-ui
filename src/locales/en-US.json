@@ -125,7 +125,26 @@
     "title": "Settings",
     "subtitle": "Personalise OxyVault to work your way.",
     "navLabel": "Settings sections",
+    "audit": {
+      "description": "Sign-ins and changes to your account across all devices. Times are shown in your local time zone.",
+      "filter": "Filter by activity",
+      "all": "All activity",
+      "security": "Security",
+      "finance": "Finances",
+      "schedules": "Schedules",
+      "settings": "Settings",
+      "refresh": "Refresh audit logs",
+      "loading": "Loading activity…",
+      "error": "Could not load activity.",
+      "retry": "Try again",
+      "empty": "No activity recorded for this filter.",
+      "previous": "Previous page",
+      "next": "Next page",
+      "page": "Page {{page}} of {{total}}",
+      "reference": "Record ID"
+    },
     "nav": {
+      "auditLogs": "Audit Logs",
       "appearance": "Appearance",
       "sources": "Manage Sources",
       "transactionCategories": "Transaction Categories",
@@ -168,6 +187,7 @@
     "logout": "Log out"
   },
   "logoutDialog": {
+    "failed": "Could not sign out. Please try again.",
     "title": "Log out of OxyVault?",
     "description": "You’ll need to sign in again to access your financial dashboard.",
     "confirm": "Log out"

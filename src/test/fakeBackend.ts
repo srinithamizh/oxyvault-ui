@@ -25,7 +25,10 @@ class FakeBackend {
   requests: RecordedRequest[] = [];
   private override: Override | null = null;
 
+  private signedIn?: MockUser;
+
   reset() {
+    this.signedIn = undefined;
     this.users = seedUsers.map((user) => ({ ...user }));
     this.requests = [];
     this.override = null;
@@ -82,12 +85,12 @@ class FakeBackend {
       const key = (input_.identifier ?? "").trim().toLowerCase();
       const user = this.users.find((u) => u.email === key || u.username.toLowerCase() === key);
       if (!user || user.password !== input_.password) return this.respond(401, { message: "Invalid credentials" });
-      return this.respond(200, { accessToken: `token-${user.id}` });
+      if (init.credentials === "include") this.signedIn = user;
+      return this.respond(200);
     }
 
     if (path === "/profile" && (init.method ?? "GET") === "GET") {
-      const token = headers.Authorization?.replace(/^Bearer\s+/i, "");
-      const user = this.users.find((candidate) => `token-${candidate.id}` === token);
+      const user = init.credentials === "include" ? this.signedIn : undefined;
       if (!user) return this.respond(401, { message: "Invalid token" });
       return this.respond(200, {
         id: user.id,
@@ -99,7 +102,8 @@ class FakeBackend {
     }
 
     if (path === "/auth/logout" && init.method === "POST") {
-      if (!headers.Authorization) return this.respond(401, { message: "Unauthorized" });
+      if (!this.signedIn || init.credentials !== "include") return this.respond(401, { message: "Unauthorized" });
+      this.signedIn = undefined;
       return this.respond(204);
     }
 

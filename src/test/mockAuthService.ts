@@ -29,7 +29,6 @@ export async function createMockedAuthService(): Promise<AuthService> {
   const { AuthError } = original;
 
   const toSession = (user: MockUser): AuthServiceModule.AuthSession => ({
-    accessToken: `token-${user.id}`,
     user: {
       id: user.id,
       name: fullNameOf(user),

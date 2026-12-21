@@ -34,7 +34,7 @@ function PendingOverlay() {
 /** A full-screen loader shown while the app waits on the backend. It also blocks double submits. */
 export default function GlobalLoader() {
   const fetching = useIsFetching({
-    predicate: (query) => query.meta?.showGlobalLoader !== false,
+    predicate: (query) => query.state.data === undefined && query.meta?.showGlobalLoader !== false,
   });
   const mutating = useIsMutating({
     predicate: (mutation) => mutation.options.meta?.showGlobalLoader !== false,

@@ -96,7 +96,16 @@ describe("ProfileMenu", () => {
       expect(screen.getByTestId("session")).toHaveTextContent("signed in");
     });
 
+    it("reports failed logout and keeps the session available for retry", async () => {
+      vi.stubGlobal("fetch", vi.fn(async () => new Response(null, { status: 500 })));
+      const user = await openLogoutDialog();
+      await user.click(screen.getByRole("button", { name: "Log out" }));
+      expect(await screen.findByRole("alert")).toHaveTextContent("Could not sign out");
+      expect(screen.getByTestId("session")).toHaveTextContent("signed in");
+    });
+
     it("ends the session when the user confirms", async () => {
+      vi.stubGlobal("fetch", vi.fn(async () => new Response(null, { status: 200 })));
       const user = await openLogoutDialog();
       await user.click(screen.getByRole("button", { name: "Log out" }));
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();

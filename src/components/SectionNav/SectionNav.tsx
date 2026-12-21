@@ -4,13 +4,14 @@ import Card from "@/components/Card/Card";
 
 interface SectionNavProps {
   label: string;
+  wrapOnMobile?: boolean;
   sections: { path: string; label: string; icon: IconType; iconSize?: number }[];
 }
 
-export default function SectionNav({ label, sections }: SectionNavProps) {
+export default function SectionNav({ label, sections, wrapOnMobile = false }: SectionNavProps) {
   return (
     <Card className="p-2">
-      <nav aria-label={label} className="flex flex-col max-[800px]:flex-row max-[800px]:overflow-auto">
+      <nav aria-label={label} className={`flex flex-col max-[800px]:flex-row ${wrapOnMobile ? "max-[800px]:flex-wrap" : "max-[800px]:overflow-auto"}`}>
         {sections.map(({ label: itemLabel, path, icon: Icon, iconSize = 18 }) => (
           <NavLink
             key={path}

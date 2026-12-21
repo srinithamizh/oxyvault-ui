@@ -4,6 +4,6 @@ import SectionNav from "@/components/SectionNav/SectionNav";
 
 export default function SettingsNav() {
   const { t } = useTranslation();
-  return <SectionNav label={t("settings.navLabel")}
+  return <SectionNav wrapOnMobile label={t("settings.navLabel")}
     sections={settingsSections.map(section => ({ ...section, label: t(section.labelKey) }))} />;
 }

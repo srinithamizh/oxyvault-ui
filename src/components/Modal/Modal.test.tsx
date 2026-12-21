@@ -15,6 +15,24 @@ describe("Modal", () => {
     expect(dialog).toHaveTextContent("form body");
   });
 
+  it("follows the visible screen when the mobile keyboard resizes and pans it", () => {
+    const viewport = Object.assign(new EventTarget(), { height: 680, offsetTop: 0 });
+    vi.stubGlobal("visualViewport", viewport);
+    const { unmount } = render(<Modal title="Edit" onClose={() => {}}>Details</Modal>);
+    const backdrop = screen.getByTestId("modal-backdrop");
+    expect(backdrop.style.height).toBe("680px");
+    viewport.height = 280;
+    viewport.dispatchEvent(new Event("resize"));
+    viewport.offsetTop = 45;
+    viewport.dispatchEvent(new Event("scroll"));
+    expect(backdrop.style.height).toBe("280px");
+    expect(backdrop.style.top).toBe("45px");
+    unmount();
+    viewport.height = 680;
+    viewport.dispatchEvent(new Event("resize"));
+    expect(backdrop.style.height).toBe("280px");
+  });
+
   it("moves focus into the dialog when opened", () => {
     render(
       <Modal title="Title" onClose={() => {}}>

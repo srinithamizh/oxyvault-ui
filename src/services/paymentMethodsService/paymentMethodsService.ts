@@ -1,5 +1,5 @@
 import { apiRequest } from "@/services/apiClient/apiClient";
-import { getAccessToken } from "@/services/tokenStore/tokenStore";
+import { getSession } from "@/services/sessionState/sessionState";
 import type { PaymentMethod, PaymentMethodInput } from "@/types/transactionOptions";
 
 interface PaymentMethodResponse {
@@ -15,7 +15,7 @@ function parsePaymentMethod(response: PaymentMethodResponse): PaymentMethod {
 }
 
 function requireAccessToken() {
-  if (!getAccessToken()) throw new Error("An access token is required to request payment methods.");
+  if (!getSession()) throw new Error("A session is required to request payment methods.");
 }
 
 export async function getPaymentMethods(): Promise<PaymentMethod[]> {

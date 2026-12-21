@@ -12,10 +12,20 @@ export const queryKeys = {
 export function createQueryClient() {
   return new QueryClient({
     defaultOptions: {
+      // Discard inactive records on the next GC tick, including mutation inputs.
+      mutations: { gcTime: 0 },
       queries: {
+        gcTime: 0,
         refetchOnWindowFocus: false,
         retry: false,
       },
     },
   });
+}
+
+export function clearSessionCache(client: QueryClient) {
+  // Keep the mounted auth observer. The caller replaces its value synchronously.
+  const current = client.getQueryCache().find({ queryKey: queryKeys.currentUser, exact: true });
+  client.removeQueries({ predicate: query => query !== current });
+  client.getMutationCache().clear();
 }

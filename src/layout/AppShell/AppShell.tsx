@@ -1,5 +1,9 @@
+import AccountAppearance from "@/theme/AccountAppearance";
 import ScheduleGate from "@/pages/ScheduledPage/ScheduleGate";
-import { useState } from "react";
+import { watchAccount } from "@/data/accountSync";
+import { getSession } from "@/services/sessionState/sessionState";
+import { useQueryClient } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
 import { Outlet, useLocation } from "react-router";
 import { useAuth } from "@/hooks/useAuth/useAuth";
 import Header from "@/layout/Header/Header";
@@ -11,6 +15,11 @@ import TransactionCategoriesProvider from "@/features/settings/transactionCatego
 
 export default function AppShell() {
   const { user } = useAuth();
+  const client = useQueryClient();
+  const userId = user?.id;
+  useEffect(() => {
+    if (userId && getSession()) return watchAccount(client, userId);
+  }, [client, userId]);
   const { pathname } = useLocation();
   const [collapsed, setCollapsed] = useState(false);
   const shouldLoadSharedData = pathname === "/dashboard" || pathname === "/reports" || pathname === "/scheduled";
@@ -19,7 +28,8 @@ export default function AppShell() {
   if (!user) return null;
 
   return (
-    <ScheduleGate key={user.id}>
+    <AccountAppearance key={user.id} userId={user.id}>
+    <ScheduleGate>
     <SourcesProvider shouldLoad={shouldLoadSharedData || pathname === "/settings/sources"}>
       <PaymentMethodsProvider shouldLoad={shouldLoadSharedData || pathname === "/settings/payment-methods"}>
         <TransactionCategoriesProvider
@@ -43,5 +53,6 @@ export default function AppShell() {
       </PaymentMethodsProvider>
     </SourcesProvider>
     </ScheduleGate>
+    </AccountAppearance>
   );
 }

@@ -1,3 +1,4 @@
+import AuditLogsPage from "@/pages/AuditLogsPage/AuditLogsPage";
 import ScheduledPage from "@/pages/ScheduledPage/ScheduledPage";
 import LendingPage, { InvestmentsPage } from "@/pages/LendingPage/LendingPage";
 import DashboardPage from "@/pages/DashboardPage/DashboardPage";
@@ -33,6 +34,7 @@ const adminRoutes = placeholderRoutes.filter(({ roles }) => roles?.includes(User
 
 const settingsPages: Record<string, ReactElement> = {
   appearance: <AppearanceSettingsPage />,
+  "audit-logs": <AuditLogsPage />,
   sources: <ManageSourcesPage />,
   "payment-methods": <PaymentMethodsPage />,
   "transaction-categories": <TransactionCategoriesPage />,
@@ -49,8 +51,8 @@ export default function App() {
       </Route>
 
       <Route element={<RequireAuth />}>
+        <Route index element={<Navigate to="/dashboard" replace />} />
         <Route element={<AppShell />}>
-          <Route index element={<Navigate to="/dashboard" replace />} />
           {openRoutes.map(({ labelKey, path }) => (
             <Route key={path} path={path} element={<PlaceholderPage titleKey={labelKey} />} />
           ))}

@@ -12,7 +12,7 @@ import {
   deletePaymentMethod,
 } from "@/services/paymentMethodsService/paymentMethodsService";
 import { queryKeys } from "@/data/queryClient";
-import { getAccessToken } from "@/services/tokenStore/tokenStore";
+import { getSession } from "@/services/sessionState/sessionState";
 import type { PaymentMethod, PaymentMethodInput } from "@/types/transactionOptions";
 
 export default function PaymentMethodsProvider({
@@ -30,7 +30,7 @@ export default function PaymentMethodsProvider({
   const methodsQuery = useQuery({
     queryKey,
     queryFn: getPaymentMethods,
-    enabled: shouldLoad && !isInitializing && user !== null && Boolean(getAccessToken()),
+    enabled: shouldLoad && !isInitializing && user !== null && Boolean(getSession()),
     staleTime: Infinity,
     initialData: initialMethods,
     meta: { requiresAuth: true },

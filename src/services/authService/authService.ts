@@ -1,5 +1,5 @@
 import { ApiError, apiRequest, NetworkError } from "@/services/apiClient/apiClient";
-import { clearAccessToken, setAccessToken } from "@/services/tokenStore/tokenStore";
+import { clearSessionState } from "@/services/sessionState/sessionState";
 import { isUserRole, type UserSummary } from "@/types/user";
 
 /** Talks to the backend's /auth endpoints. */
@@ -24,14 +24,8 @@ export interface RegisterInput {
   password: string;
 }
 
-/** What login hands back: the bearer token and the signed-in user. */
 export interface AuthSession {
-  accessToken: string;
   user: AuthUser;
-}
-
-export interface LoginResponse {
-  accessToken: string;
 }
 
 export type BackendUserRole = "ADMIN" | "USER";
@@ -63,12 +57,6 @@ export class AuthError extends Error {
     this.name = "AuthError";
     this.code = code;
   }
-}
-
-function parseAccessToken(data: LoginResponse): string {
-  const accessToken = data.accessToken.trim();
-  if (!accessToken) throw new AuthError("generic", "Unexpected response from the server.");
-  return accessToken;
 }
 
 function parseUser(data: ProfileResponse): AuthUser {
@@ -109,16 +97,14 @@ export async function login({ identifier, password }: LoginInput): Promise<AuthS
 
 async function loginAndLoadProfile({ identifier, password }: LoginInput): Promise<AuthSession> {
   try {
-    const data = await apiRequest<LoginResponse>("/auth/login", {
+    const data = await apiRequest<void>("/auth/login", {
       method: "POST",
       auth: false,
       body: { identifier: identifier.trim(), password },
     });
 
-    const accessToken = parseAccessToken(data);
-    setAccessToken(accessToken);
-    const currentUser = await loadCurrentUser();
-    return { accessToken, user: currentUser };
+    if (data !== undefined) throw new AuthError("generic", "Unexpected login response.");
+    return { user: await loadCurrentUser() };
   } catch (error) {
     throw toAuthError(error);
   }
@@ -162,8 +148,7 @@ export async function logout(): Promise<void> {
     const data = await apiRequest<void>("/auth/logout", { method: "POST", auth: true });
     if (data !== undefined) throw new Error("Unexpected response from /auth/logout");
   } catch (error) {
-    throw toAuthError(error);
-  } finally {
-    clearAccessToken();
+    if (!(error instanceof ApiError && error.status === 401)) throw toAuthError(error);
   }
+  clearSessionState();
 }

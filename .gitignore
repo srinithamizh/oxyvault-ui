@@ -27,3 +27,11 @@ dist-ssr
 .env.local
 .env.*.local
 .env.production
+.env
+secrets/
+*.key
+*.pem
+*.p12
+
+# TypeScript incremental build cache
+*.tsbuildinfo

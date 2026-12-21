@@ -1,7 +1,7 @@
 import "@testing-library/jest-dom/vitest";
 import { afterEach, beforeEach, vi } from "vitest";
 import "@/i18n/i18n";
-import { clearAccessToken } from "@/services/tokenStore/tokenStore";
+import { clearSessionState } from "@/services/sessionState/sessionState";
 import { resetMockUsers } from "./mockAuthService";
 import { installMatchMedia } from "./matchMedia";
 
@@ -11,7 +11,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  clearAccessToken();
+  clearSessionState();
   vi.unstubAllGlobals();
   vi.resetAllMocks();
   window.localStorage.clear();

@@ -104,7 +104,7 @@ export default function LoanForm({ investments = false, direction, loan, close }
 
   const failure = save.error instanceof ApiError ? save.error.body : null;
   return <Modal title={title} description={loan?.name} onClose={() => { if (!save.isPending) close(); }}>
-    <form onSubmit={submit} className="grid max-h-[70dvh] gap-4 overflow-y-auto px-1 pb-1">
+    <form onSubmit={submit} className="grid grid-cols-1 gap-4">
       {!loan && <>
         {investments && <fieldset>
           <legend className="mb-2 text-xs font-semibold text-muted">Investment type</legend>
@@ -207,7 +207,7 @@ export default function LoanForm({ investments = false, direction, loan, close }
       {save.isError && <p role="alert" className="text-sm text-danger">
         {failure && typeof failure === "object" && "message" in failure ? String(failure.message) : "Couldn’t confirm this entry. Retry to check its status."}
       </p>}
-      <div className="flex justify-end gap-2">
+      <div className="modal-actions">
         <Button variant="ghost" disabled={save.isPending} onClick={() => close()}>Cancel</Button>
         <Button type="submit" disabled={missingMethod || !account || missingReceipt || insufficient || save.isPending}>{payout ? "Confirm payout" : loan ? "Confirm payment" : title}</Button>
       </div>

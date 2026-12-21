@@ -1,0 +1,56 @@
+html:has(.modal-backdrop) {
+  overflow: hidden;
+}
+
+.modal-backdrop {
+  container: modal / size;
+  height: 100dvh;
+  --gutter: clamp(8px, 3vmin, 20px);
+  padding: max(var(--gutter), env(safe-area-inset-top))
+    max(var(--gutter), env(safe-area-inset-right))
+    max(var(--gutter), env(safe-area-inset-bottom))
+    max(var(--gutter), env(safe-area-inset-left));
+}
+
+.modal-panel {
+  --inset: clamp(14px, 4vw, 22px);
+  padding: var(--inset);
+  overflow-wrap: anywhere;
+}
+
+.modal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.modal-actions button {
+  max-width: 100%;
+  white-space: normal;
+}
+
+/* On short screens let the footer scroll away so fields remain usable. */
+@container modal (min-height: 360px) {
+  .modal-actions {
+    position: sticky;
+    bottom: 0;
+    z-index: 10;
+    box-shadow: 0 var(--inset) var(--surface);
+  }
+
+  .modal-panel {
+    scroll-padding-bottom: 5rem;
+  }
+}
+
+/* Avoid automatic focus zoom on mobile Safari. */
+@media (pointer: coarse) {
+  .modal-panel :is(input, textarea, select) {
+    font-size: 16px;
+    min-width: 0;
+  }
+}

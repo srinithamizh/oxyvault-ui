@@ -23,6 +23,7 @@ export function useUsernameAvailability(username: string): UsernameAvailability 
     queryFn: ({ signal }) => checkUsernameAvailable(candidate, signal),
     enabled: valid && candidate === debouncedCandidate,
     staleTime: 30_000,
+    gcTime: 30_000,
     meta: { showGlobalLoader: false },
   });
 

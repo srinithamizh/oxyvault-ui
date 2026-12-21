@@ -17,7 +17,7 @@ export default function DeleteOptionDialog({ name, onCancel, onConfirm }: Delete
       description={t("transactionOptions.delete.description")}
       onClose={onCancel}
     >
-      <div className="mt-5 flex justify-end gap-2 border-t border-border pt-[15px]">
+      <div className="modal-actions mt-5">
         <Button variant="secondary" onClick={onCancel}>
           {t("common.cancel")}
         </Button>

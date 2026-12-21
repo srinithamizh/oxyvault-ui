@@ -1,5 +1,5 @@
 import { apiRequest } from "@/services/apiClient/apiClient";
-import { getAccessToken } from "@/services/tokenStore/tokenStore";
+import { getSession } from "@/services/sessionState/sessionState";
 import type { Source, SourceInput, SourceType } from "@/types/source";
 
 interface SourceResponse {
@@ -95,7 +95,7 @@ function toRequestBody(input: SourceInput) {
 }
 
 function requireAccessToken() {
-  if (!getAccessToken()) throw new Error("An access token is required to request sources.");
+  if (!getSession()) throw new Error("A session is required to request sources.");
 }
 
 export async function getSources(): Promise<Source[]> {

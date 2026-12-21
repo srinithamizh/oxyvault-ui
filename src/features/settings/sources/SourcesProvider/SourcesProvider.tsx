@@ -9,7 +9,7 @@ import {
   updateSource as updateSourceRequest,
 } from "@/services/sourcesService/sourcesService";
 import { queryKeys } from "@/data/queryClient";
-import { getAccessToken } from "@/services/tokenStore/tokenStore";
+import { getSession } from "@/services/sessionState/sessionState";
 import type { Source, SourceInput } from "@/types/source";
 
 export default function SourcesProvider({
@@ -34,7 +34,7 @@ export default function SourcesProvider({
       if (!autoCreateCash || sources.some((source) => source.type === "cash")) return sources;
       return [...sources, await createSource({ type: "cash", name: "Cash", balance: 0 })];
     },
-    enabled: shouldLoad && !isInitializing && user !== null && Boolean(getAccessToken()),
+    enabled: shouldLoad && !isInitializing && user !== null && Boolean(getSession()),
     staleTime: Infinity,
     initialData: initialSources,
     meta: { requiresAuth: true },

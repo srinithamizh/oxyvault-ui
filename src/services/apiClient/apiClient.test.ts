@@ -1,6 +1,6 @@
 import { vi } from "vitest";
-import { ApiError, apiRequest, NetworkError, setUnauthorizedHandler } from "./apiClient";
-import { clearAccessToken, setAccessToken } from "@/services/tokenStore/tokenStore";
+import { ApiError, apiRequest, NetworkError, openAccountSocket, setUnauthorizedHandler } from "./apiClient";
+import { clearSessionState, beginSession } from "@/services/sessionState/sessionState";
 import { fakeBackend } from "@/test/fakeBackend";
 
 describe("apiRequest", () => {
@@ -8,7 +8,15 @@ describe("apiRequest", () => {
 
   afterEach(() => {
     setUnauthorizedHandler(null);
-    clearAccessToken();
+    clearSessionState();
+  });
+
+  it("discards late responses when switching accounts", async () => {
+    beginSession("alice");
+    fakeBackend.failNext(200, { amount: 100 });
+    const pending = apiRequest("/transactions", { method: "POST" });
+    beginSession("bob");
+    await expect(pending).rejects.toMatchObject({ name: "AbortError" });
   });
 
   it("calls the configured backend with safe defaults", async () => {
@@ -17,7 +25,7 @@ describe("apiRequest", () => {
     expect(request.path).toBe("/auth/validate-username");
     expect(request.query).toEqual({ username: "a b" });
     expect(request.init).toMatchObject({
-      credentials: "omit",
+      credentials: "include",
       cache: "no-store",
       referrerPolicy: "no-referrer",
       mode: "cors",
@@ -25,13 +33,14 @@ describe("apiRequest", () => {
     expect(request.headers.Accept).toBe("application/json");
   });
 
-  it("attaches the bearer token only when asked and available", async () => {
+  it("only sends the account hint on authenticated requests", async () => {
     await apiRequest("/auth/validate-username", { query: { username: "x" } });
     expect(fakeBackend.requests[0].headers.Authorization).toBeUndefined();
 
-    setAccessToken("secret-token");
+    beginSession("user-42");
     await apiRequest("/auth/validate-username", { query: { username: "x" } });
-    expect(fakeBackend.requests[1].headers.Authorization).toBe("Bearer secret-token");
+    expect(fakeBackend.requests[1].headers.Authorization).toBeUndefined();
+    expect(fakeBackend.requests[1].headers["X-OxyVault-User"]).toBe("user-42");
 
     await apiRequest("/auth/validate-username", { query: { username: "x" }, auth: false });
     expect(fakeBackend.requests[2].headers.Authorization).toBeUndefined();
@@ -72,13 +81,13 @@ describe("apiRequest", () => {
   it("signs the user out on 401 for an authenticated request", async () => {
     const handler = vi.fn();
     setUnauthorizedHandler(handler);
-    setAccessToken("expired");
+    beginSession("expired");
     fakeBackend.failNext(401);
     await expect(apiRequest("/profile")).rejects.toBeInstanceOf(ApiError);
     expect(handler).toHaveBeenCalledTimes(1);
   });
 
-  it("does not trigger sign-out for a 401 without a token (e.g. a wrong password at login)", async () => {
+  it("does not trigger sign-out for a 401 without an active session (e.g. a wrong password at login)", async () => {
     const handler = vi.fn();
     setUnauthorizedHandler(handler);
     fakeBackend.failNext(401);
@@ -96,5 +105,50 @@ describe("apiRequest", () => {
     const attempt = apiRequest("/slow", { signal: controller.signal });
     controller.abort();
     await expect(attempt).rejects.toMatchObject({ name: "AbortError" });
+  });
+});
+
+describe("account WebSocket", () => {
+  it("ends the active session on server revocation", async () => {
+    beginSession("alice");
+    const unauthorized = vi.fn();
+    setUnauthorizedHandler(unauthorized);
+    let socket!: WebSocket;
+    vi.stubGlobal("WebSocket", class {
+      close = vi.fn();
+      constructor() { socket = this as unknown as WebSocket; }
+    });
+    try {
+      const watching = openAccountSocket(new AbortController().signal, async () => {});
+      socket.onclose?.(new CloseEvent("close", { code: 4401 }));
+      await watching;
+      expect(unauthorized).toHaveBeenCalledOnce();
+    } finally {
+      setUnauthorizedHandler(null);
+    }
+  });
+
+  it("uses the cookie handshake, ignores heartbeats and combines pending changes", async () => {
+    beginSession("user-123");
+    const send = vi.fn();
+    const close = vi.fn();
+    let socket!: WebSocket;
+    vi.stubGlobal("WebSocket", class {
+      send = send;
+      close = close;
+      constructor(public url: URL) { socket = this as unknown as WebSocket; }
+    });
+    const controller = new AbortController();
+    const revisions: string[] = [];
+    const watching = openAccountSocket(controller.signal, async value => { revisions.push(value); });
+    expect(String(socket.url)).toMatch(/^wss?:\/\/.+\/changes\/ws$/);
+    expect(String(socket.url)).not.toContain("user-123");
+    socket.onopen?.(new Event("open"));
+    expect(send).not.toHaveBeenCalled();
+    for (const data of ["0", "ping", "1.4", "2.4"]) socket.onmessage?.(new MessageEvent("message", { data }));
+    await vi.waitFor(() => expect(revisions).toEqual(["0", "2.4"]));
+    controller.abort();
+    await watching;
+    expect(close).toHaveBeenCalledTimes(1);
   });
 });

@@ -1,5 +1,5 @@
 import { apiRequest } from "@/services/apiClient/apiClient";
-import { getAccessToken } from "@/services/tokenStore/tokenStore";
+import { getSession } from "@/services/sessionState/sessionState";
 import {
   createPaymentMethod,
   deletePaymentMethod,
@@ -11,8 +11,8 @@ vi.mock("@/services/apiClient/apiClient", () => ({
   apiRequest: vi.fn(),
 }));
 
-vi.mock("@/services/tokenStore/tokenStore", () => ({
-  getAccessToken: vi.fn(),
+vi.mock("@/services/sessionState/sessionState", () => ({
+  getSession: vi.fn(),
 }));
 
 const backendMethods = [
@@ -23,7 +23,7 @@ const backendMethods = [
 describe("paymentMethodsService", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(getAccessToken).mockReturnValue("test-token");
+    vi.mocked(getSession).mockReturnValue({ userId: "test" });
   });
 
   it("loads authenticated methods", async () => {
@@ -66,11 +66,11 @@ describe("paymentMethodsService", () => {
     expect(apiRequest).toHaveBeenNthCalledWith(1, "/payments/m-1", { method: "DELETE", auth: true });
   });
 
-  it("does not request methods without an access token", async () => {
-    vi.mocked(getAccessToken).mockReturnValue(null);
+  it("does not request methods without a session", async () => {
+    vi.mocked(getSession).mockReturnValue(null);
 
-    await expect(getPaymentMethods()).rejects.toThrow("An access token is required");
-    await expect(createPaymentMethod({ name: "Cheque" })).rejects.toThrow("An access token is required");
+    await expect(getPaymentMethods()).rejects.toThrow("A session is required");
+    await expect(createPaymentMethod({ name: "Cheque" })).rejects.toThrow("A session is required");
     expect(apiRequest).not.toHaveBeenCalled();
   });
 });

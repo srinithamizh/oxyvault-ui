@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AuthContext, type AuthContextValue } from "@/hooks/useAuth/useAuth";
-import { setUnauthorizedHandler } from "@/services/apiClient/apiClient";
+import { ApiError, setUnauthorizedHandler } from "@/services/apiClient/apiClient";
 import {
   loadCurrentUser,
   login as loginRequest,
@@ -9,14 +9,13 @@ import {
   register as registerRequest,
   type AuthUser,
   type LoginInput,
-  type RegisterInput,
 } from "@/services/authService/authService";
-import { clearAccessToken, getAccessToken, setAccessToken } from "@/services/tokenStore/tokenStore";
-import { queryKeys } from "@/data/queryClient";
+import { clearSessionState, beginSession, getSession } from "@/services/sessionState/sessionState";
+import { clearSessionCache, queryKeys } from "@/data/queryClient";
 
 export interface AuthProviderProps {
   children: ReactNode;
-  /** Overrides the restored session (used by tests). The bearer token is not set. */
+  /** Overrides the restored session (used by tests). */
   initialUser?: AuthUser | null;
 }
 
@@ -26,52 +25,43 @@ export default function AuthProvider({ children, initialUser }: AuthProviderProp
     queryKey: queryKeys.currentUser,
     queryFn: async () => {
       try {
-        return await loadCurrentUser();
+        const user = await loadCurrentUser();
+        if (getSession()?.userId !== user.id) beginSession(user.id);
+        return user;
       } catch (error) {
-        clearAccessToken();
-        console.error(
-          "Could not restore the saved session.",
-          error instanceof Error ? error.message : "Unexpected error",
-        );
+        if (error instanceof ApiError && error.status === 401) return null;
         throw error;
       }
     },
-    enabled: initialUser === undefined && Boolean(getAccessToken()),
+    retry: false,
+    enabled: initialUser === undefined,
     staleTime: Infinity,
     initialData: initialUser ?? undefined,
     meta: { requiresAuth: true },
   });
 
   const clearSession = useCallback(() => {
-    clearAccessToken();
-    queryClient.removeQueries({
-      predicate: (query) => query.meta?.requiresAuth === true && query.queryKey[0] !== "auth",
-    });
+    clearSessionState();
+    clearSessionCache(queryClient);
     queryClient.setQueryData<AuthUser | null>(queryKeys.currentUser, null);
   }, [queryClient]);
 
-  const loginMutation = useMutation({ mutationFn: loginRequest });
-  const registerMutation = useMutation({ mutationFn: registerRequest });
   const logoutMutation = useMutation({ mutationFn: logoutRequest });
 
+  // Keep passwords out of the mutation cache, including while the form is open.
   const login = useCallback(async (input: LoginInput) => {
-    const session = await loginMutation.mutateAsync(input);
-    queryClient.removeQueries({
-      predicate: (query) => query.meta?.requiresAuth === true && query.queryKey[0] !== "auth",
-    });
-    setAccessToken(session.accessToken);
+    const session = await loginRequest(input);
+    clearSessionCache(queryClient);
+    beginSession(session.user.id);
     queryClient.setQueryData<AuthUser | null>(queryKeys.currentUser, session.user);
     return session.user;
-  }, [loginMutation, queryClient]);
+  }, [queryClient]);
 
-  const register = useCallback((input: RegisterInput) => registerMutation.mutateAsync(input), [registerMutation]);
+  const register = registerRequest;
 
   const logout = useCallback(async () => {
-    try {
-      await logoutMutation.mutateAsync();
-    } finally {
-      clearSession();
-    }
+    await logoutMutation.mutateAsync();
+    clearSession();
   }, [clearSession, logoutMutation]);
 
   // The backend rejected our token (expired or revoked): drop the session so the route guard shows /login.
@@ -80,7 +70,7 @@ export default function AuthProvider({ children, initialUser }: AuthProviderProp
     return () => setUnauthorizedHandler(null);
   }, [clearSession]);
 
-  const isInitializing = initialUser === undefined && Boolean(getAccessToken()) && currentUserQuery.isPending;
+  const isInitializing = initialUser === undefined && currentUserQuery.isPending;
   const user: AuthUser | null = currentUserQuery.data ?? null;
 
   const value = useMemo<AuthContextValue>(

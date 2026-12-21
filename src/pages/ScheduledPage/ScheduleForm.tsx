@@ -71,9 +71,9 @@ export default function ScheduleForm({ close, schedule }: { close: () => void; s
     });
   }
   const unchanged = plan?.action === action && initialSelection === selection;
-  return <Modal bounded title={schedule ? "Edit schedule" : "Add schedule"} description="Log transactions automatically in OxyVault. No bank transfer is made." onClose={() => { if (!save.isPending) close(); }}>
-    <form onSubmit={submit} className="flex min-h-0 flex-col">
-      <div className="-mx-1 min-h-0 space-y-4 overflow-y-auto overscroll-contain px-1 pb-3">
+  return <Modal title={schedule ? "Edit schedule" : "Add schedule"} description="Log transactions automatically in OxyVault. No bank transfer is made." onClose={() => { if (!save.isPending) close(); }}>
+    <form onSubmit={submit} className="flex flex-col">
+      <div className="space-y-4 pb-3">
         {automatic && plan ? <div className="rounded-xl bg-accent-soft p-3 text-sm">
           <h3>{plan.name}</h3>
           <p className="mt-1">The linked plan sets the amount and frequency. Changing the next date only moves this occurrence.</p>
@@ -115,7 +115,7 @@ export default function ScheduleForm({ close, schedule }: { close: () => void; s
           </div>
         </>}
         {payment.controls}
-        <div className="grid grid-cols-2 gap-3 border-t border-border pt-4">
+        <div className="grid grid-cols-1 min-[400px]:grid-cols-2 gap-3 border-t border-border pt-4">
           <TextField label={schedule ? "Next date" : "Start date"} type="date" min={payout && !usesReceipt(loan?.kind) && loan?.maturityDate && loan.maturityDate > today() ? loan.maturityDate : today()}
             required value={start} onChange={e => setStart(e.target.value)} />
           <TextField label="Time" name="time" type="time" defaultValue={plan?.localTime?.slice(0, 5)} required />
@@ -128,7 +128,7 @@ export default function ScheduleForm({ close, schedule }: { close: () => void; s
         {!automatic && frequency !== "ONCE" && <TextField defaultValue={plan?.endDate ?? ""} label="End date (optional)" name="end" type="date" min={start} />}
       </div>
       {save.isError && <p role="alert" className="text-danger">{failureText(save.error)}</p>}
-      <div className="flex shrink-0 flex-wrap justify-end gap-2 border-t border-border pt-3">
+      <div className="modal-actions">
         <Button variant="ghost" disabled={save.isPending} onClick={close}>Cancel</Button>
         <Button type="submit" disabled={!valid || save.isPending}>{schedule ? "Save changes" : "Save schedule"}</Button>
       </div>

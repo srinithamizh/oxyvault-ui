@@ -41,6 +41,17 @@ it("schedules a cash expense on Mondays and Tuesdays", async () => {
   }));
 });
 
+it("keeps login usable during a slow check and blocks on the API lock event", async () => {
+  let finish!: (data: { failures: Schedule[] }) => void;
+  vi.mocked(notifications).mockReturnValueOnce(new Promise(resolve => { finish = resolve; }));
+  renderWithProviders(<ScheduleGate><p>Dashboard</p></ScheduleGate>);
+  expect(screen.getByText("Dashboard")).toBeVisible();
+  fireEvent(window, new Event("schedule-blocked"));
+  expect(screen.getByText(/Checking scheduled transactions/)).toBeVisible();
+  finish({ failures: [] });
+  expect(await screen.findByText("Dashboard")).toBeVisible();
+});
+
 it("blocks navigation until the server acknowledges the failed occurrence", async () => {
   const user = userEvent.setup();
   const failed: Schedule = {

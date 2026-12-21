@@ -14,7 +14,7 @@ export default function DeleteSourceDialog({ name, onCancel, onConfirm, error }:
 
   return (
     <Modal title={t("sources.delete.title", { name })} description={t("sources.delete.description")} onClose={onCancel}>
-      <div className="mt-5 flex justify-end gap-2 border-t border-border pt-[15px]">
+      <div className="modal-actions mt-5">
         <Button variant="secondary" onClick={onCancel}>
           {t("common.cancel")}
         </Button>

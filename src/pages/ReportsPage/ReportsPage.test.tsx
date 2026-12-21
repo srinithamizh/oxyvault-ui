@@ -22,7 +22,7 @@ import {
   createCategory,
   getCategories,
 } from "@/services/transactionCategoriesService/transactionCategoriesService";
-import { setAccessToken } from "@/services/tokenStore/tokenStore";
+import { beginSession } from "@/services/sessionState/sessionState";
 import { testSources } from "@/test/fixtures/sources";
 import { testPaymentMethods } from "@/test/fixtures/paymentMethods";
 
@@ -92,7 +92,7 @@ function renderReports() {
 describe("ReportsPage", () => {
   beforeEach(() => {
     vi.resetAllMocks();
-    setAccessToken("test-token");
+    beginSession("test-token");
     vi.mocked(getTransactions).mockResolvedValue(page());
     vi.mocked(createTransaction).mockResolvedValue(row);
     vi.mocked(updateTransaction).mockResolvedValue({ ...row, description: "Updated lunch" });

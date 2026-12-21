@@ -1,5 +1,5 @@
 import { API_BASE_URL } from "@/config/apiBaseUrl/apiBaseUrl";
-import { getAccessToken } from "@/services/tokenStore/tokenStore";
+import { getSession } from "@/services/sessionState/sessionState";
 
 /** The server answered with a non-2xx status. */
 export class ApiError extends Error {
@@ -31,7 +31,7 @@ export interface RequestOptions {
   signal?: AbortSignal;
   /** Require an exact response status instead of accepting any 2xx response. */
   expectedStatus?: number;
-  /** Attach the bearer token. Set to `false` for public endpoints such as login. Defaults to `true`. */
+  /** Use the current session. Set to `false` for public endpoints such as login. Defaults to `true`. */
   auth?: boolean;
 }
 
@@ -52,11 +52,6 @@ async function readBody(response: Response): Promise<unknown> {
   }
 }
 
-/**
- * Calls the backend. Hardened defaults: no cookies are sent or accepted (`credentials: "omit"`),
- * responses aren't cached, the referrer isn't leaked, requests time out, and the token is only
- * attached to requests that ask for it.
- */
 export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
   return sendRequest<T>(path, options);
 }
@@ -69,8 +64,9 @@ async function sendRequest<T>(path: string, options: RequestOptions): Promise<T>
 
   const headers: Record<string, string> = { Accept: "application/json" };
   if (body !== undefined) headers["Content-Type"] = "application/json";
-  const token = auth ? getAccessToken() : null;
-  if (token) headers.Authorization = `Bearer ${token}`;
+  const session = auth ? getSession() : null;
+  if (session) headers["X-OxyVault-User"] = session.userId;
+  if (method !== "GET") headers["X-OxyVault-Client"] = "web";
 
   const timeout = new AbortController();
   const timer = setTimeout(() => timeout.abort(), REQUEST_TIMEOUT_MS);
@@ -83,7 +79,7 @@ async function sendRequest<T>(path: string, options: RequestOptions): Promise<T>
       method,
       headers,
       body: body === undefined ? undefined : JSON.stringify(body),
-      credentials: "omit",
+      credentials: auth || path === "/auth/login" ? "include" : "omit",
       cache: "no-store",
       referrerPolicy: "no-referrer",
       mode: "cors",
@@ -98,10 +94,75 @@ async function sendRequest<T>(path: string, options: RequestOptions): Promise<T>
   }
 
   const data = await readBody(response);
+  // A late mutation result must never repopulate the next account's cache.
+  if (session && session !== getSession() && path !== "/auth/logout") {
+    throw new DOMException("Session changed", "AbortError");
+  }
   if (!response.ok || (expectedStatus !== undefined && response.status !== expectedStatus)) {
-    if (response.status === 423 && token) window.dispatchEvent(new Event("schedule-blocked"));
-    if (response.status === 401 && token) onUnauthorized?.();
+    if (response.status === 423 && session && session === getSession()) window.dispatchEvent(new Event("schedule-blocked"));
+    if (response.status === 401 && session && session === getSession()) onUnauthorized?.();
     throw new ApiError(response.status, data);
   }
   return data as T;
+}
+
+/** The browser includes the HttpOnly cookie during the WebSocket upgrade. */
+export function openAccountSocket(signal: AbortSignal, onRevision: (value: string) => Promise<void>) {
+  return new Promise<void>((resolve, reject) => {
+    const session = getSession();
+    if (!session || signal.aborted) return resolve();
+    const url = new URL(API_BASE_URL + "/changes/ws");
+    url.protocol = url.protocol === "https:" ? "wss:" : "ws:";
+    const socket = new WebSocket(url);
+    let closed = false;
+    let refreshing = false;
+    let pending: string | undefined;
+    let timer = window.setTimeout(close, REQUEST_TIMEOUT_MS);
+
+    function close() {
+      if (closed) return;
+      closed = true;
+      window.clearTimeout(timer);
+      signal.removeEventListener("abort", close);
+      socket.close();
+      if (!refreshing) resolve();
+    }
+
+    async function refresh() {
+      refreshing = true;
+      try {
+        // Each revision carries both counters. During a refresh only the newest one matters.
+        while (pending && !closed) {
+          const revision = pending;
+          pending = undefined;
+          await onRevision(revision);
+        }
+      } catch (error) {
+        reject(error);
+        close();
+      } finally {
+        refreshing = false;
+        if (closed) resolve();
+      }
+    }
+
+    signal.addEventListener("abort", close);
+    socket.onopen = () => {
+      if (closed || getSession() !== session) return close();
+    };
+    socket.onmessage = ({ data }) => {
+      if (closed || getSession() !== session) return close();
+      window.clearTimeout(timer);
+      timer = window.setTimeout(close, 40000);
+      if (data === "ping") return;
+      if (typeof data !== "string" || !/^\d+(\.\d+)?$/.test(data)) return close();
+      pending = data;
+      if (!refreshing) void refresh();
+    };
+    socket.onerror = close;
+    socket.onclose = ({ code }) => {
+      if (!closed && code === 4401 && getSession() === session) onUnauthorized?.();
+      close();
+    };
+  });
 }
