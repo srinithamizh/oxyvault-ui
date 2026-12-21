@@ -12,3 +12,8 @@ export function dayBoundary(date: string, end: boolean) {
   local.setDate(local.getDate() + 1);
   return new Date(local.getTime() - 1).toISOString().replace(".999Z", ".999999Z");
 }
+
+export function localDay(value: string) {
+  const date = new Date(value);
+  return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, "0"), String(date.getDate()).padStart(2, "0")].join("-");
+}

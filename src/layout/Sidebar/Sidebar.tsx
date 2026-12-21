@@ -1,3 +1,4 @@
+import SiteFooter from "@/components/SiteFooter/SiteFooter";
 import { useTranslation } from "react-i18next";
 import { FiChevronLeft, FiChevronRight } from "react-icons/fi";
 import { NavLink } from "react-router";
@@ -42,7 +43,7 @@ export default function Sidebar({ collapsed, onToggle }: SidebarProps) {
         <Logo showName={!collapsed} />
       </div>
 
-      <nav aria-label={t("nav.primary")} className="flex flex-col gap-[5px]">
+      <nav aria-label={t("nav.primary")} className="flex min-h-0 flex-col gap-[5px] overflow-y-auto">
         {navItemsForRole(user?.role).map(({ labelKey, path, icon: Icon, badgeKey }) => {
           const label = t(labelKey);
           return (
@@ -67,11 +68,7 @@ export default function Sidebar({ collapsed, onToggle }: SidebarProps) {
         })}
       </nav>
 
-      {!collapsed && (
-        <p className="mt-auto whitespace-pre-line px-2 pt-5 text-xs leading-relaxed text-muted">
-          {t("sidebar.statementReminder")}
-        </p>
-      )}
+      {!collapsed && <SiteFooter sidebar />}
     </aside>
   );
 }

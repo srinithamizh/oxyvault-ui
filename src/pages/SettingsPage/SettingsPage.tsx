@@ -1,6 +1,5 @@
 import { useTranslation } from "react-i18next";
 import { Outlet } from "react-router";
-import SiteFooter from "@/components/SiteFooter/SiteFooter";
 import PageHeader from "@/components/PageHeader/PageHeader";
 import SettingsNav from "@/features/settings/SettingsNav/SettingsNav";
 
@@ -17,7 +16,6 @@ export default function SettingsPage() {
           <Outlet />
         </div>
       </div>
-      <SiteFooter className="mt-auto pt-6" />
     </div>
   );
 }

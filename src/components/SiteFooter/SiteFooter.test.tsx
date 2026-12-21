@@ -7,6 +7,11 @@ describe("SiteFooter", () => {
   it.each([
     ["/login", null],
     ["/register", null],
+    ["/dashboard", undefined],
+    ["/reports", undefined],
+    ["/scheduled", undefined],
+    ["/credits-debits/credits", undefined],
+    ["/investments", undefined],
     ["/settings/appearance", undefined],
     ["/settings/sources", undefined],
   ])("shows the copyright and a portfolio link on %s", (route, user) => {
@@ -20,8 +25,10 @@ describe("SiteFooter", () => {
     expect(link).toHaveAttribute("rel", expect.stringContaining("noopener"));
   });
 
-  it("is not shown on other pages", () => {
+  it("keeps the desktop credit in the sidebar and the mobile footer outside the page content", () => {
     renderWithProviders(<App />, { route: "/dashboard" });
-    expect(screen.queryByRole("contentinfo")).not.toBeInTheDocument();
+    expect(screen.getByRole("contentinfo")).toHaveClass("hidden", "max-[800px]:block");
+    expect(within(screen.getByRole("complementary")).getByText(/All rights reserved/)).toBeInTheDocument();
+    expect(screen.queryByText(/Verify reports against bank statements/)).not.toBeInTheDocument();
   });
 });

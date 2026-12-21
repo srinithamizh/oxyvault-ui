@@ -25,6 +25,19 @@ describe("Button", () => {
     expect(screen.getByRole("button", { name: "Add" })).toContainElement(screen.getByTestId("icon"));
   });
 
+  it("preserves the accessible name and filter count for compact mobile actions", () => {
+    const Icon = () => <svg />;
+    render(<Button icon={Icon} mobileIconOnly badge={2}>Filters</Button>);
+    expect(screen.getByRole("button", { name: "Filters" })).toHaveAttribute("title", "Filters");
+    expect(screen.getByText("Filters")).toHaveClass("max-[800px]:sr-only");
+    expect(screen.getByText("2")).toBeInTheDocument();
+  });
+
+  it("keeps a visible label when an action has no icon", () => {
+    render(<Button mobileIconOnly>Save</Button>);
+    expect(screen.getByText("Save")).not.toHaveClass("max-[800px]:sr-only");
+  });
+
   it("is type=button by default so it does not submit forms", () => {
     render(<Button>Save</Button>);
     expect(screen.getByRole("button", { name: "Save" })).toHaveAttribute("type", "button");

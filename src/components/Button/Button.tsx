@@ -6,6 +6,8 @@ export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ButtonVariant;
   icon?: IconType;
+  mobileIconOnly?: boolean;
+  badge?: number;
 }
 
 const base =
@@ -21,20 +23,30 @@ const variants: Record<ButtonVariant, string> = {
 export default function Button({
   variant = "primary",
   icon: Icon,
+  mobileIconOnly = false,
+  badge,
   className = "",
   type = "button",
   children,
   ...rest
 }: ButtonProps) {
+  const compact = mobileIconOnly && Boolean(Icon);
   return (
     <button
       type={type}
       data-variant={variant}
-      className={`${base} ${variants[variant]} ${className}`.trim()}
+      data-mobile-icon={compact || undefined}
+      title={compact ? rest["aria-label"] ?? (typeof children === "string" ? children : undefined) : undefined}
+      className={`${base} ${variants[variant]} ${compact ? "relative max-[800px]:size-11 max-[800px]:shrink-0 max-[800px]:p-0 max-[800px]:[&>svg]:size-5" : ""} ${className}`.trim()}
       {...rest}
     >
       {Icon && <Icon size={17} aria-hidden="true" />}
-      <span>{children}</span>
+      <span className={compact ? "max-[800px]:sr-only" : undefined}>{children}</span>
+      {badge != null && badge > 0 && (
+        <span aria-hidden="true" className="rounded-full bg-accent-soft px-2 text-accent-dark max-[800px]:absolute max-[800px]:-right-1 max-[800px]:-top-1 max-[800px]:min-w-4 max-[800px]:px-1 max-[800px]:text-[10px] max-[800px]:leading-4">
+          {badge}
+        </span>
+      )}
     </button>
   );
 }

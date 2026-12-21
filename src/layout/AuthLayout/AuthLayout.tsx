@@ -34,9 +34,10 @@ export default function AuthLayout() {
         <main className="mx-auto flex w-[min(440px,calc(100%-50px))] flex-1 flex-col justify-center px-[30px] py-5 max-[800px]:w-[min(500px,calc(100%-24px))] max-[800px]:px-5">
           <Outlet />
         </main>
-        <SiteFooter className="px-5 py-4">
+        <div className="px-5 py-4">
           {location.pathname === "/login" && <BackendHealthCheck />}
-        </SiteFooter>
+          <SiteFooter />
+        </div>
       </div>
     </div>
   );

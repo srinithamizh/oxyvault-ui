@@ -1,3 +1,4 @@
+import SiteFooter from "@/components/SiteFooter/SiteFooter";
 import AccountAppearance from "@/theme/AccountAppearance";
 import ScheduleGate from "@/pages/ScheduledPage/ScheduleGate";
 import { watchAccount } from "@/data/accountSync";
@@ -22,7 +23,7 @@ export default function AppShell() {
   }, [client, userId]);
   const { pathname } = useLocation();
   const [collapsed, setCollapsed] = useState(false);
-  const shouldLoadSharedData = pathname === "/dashboard" || pathname === "/reports" || pathname === "/scheduled";
+  const shouldLoadSharedData = pathname === "/dashboard" || pathname === "/reports" || pathname === "/scheduled" || pathname === "/plans";
 
   // The route guard keeps signed-out users out; this only narrows the type.
   if (!user) return null;
@@ -37,16 +38,19 @@ export default function AppShell() {
         >
           <div className="min-h-screen">
             <Sidebar collapsed={collapsed} onToggle={() => setCollapsed((value) => !value)} />
-            <main
+            <div
               className={`flex min-h-screen flex-col transition-[margin] duration-200 max-[800px]:ml-0 ${
                 collapsed ? "ml-[78px]" : "ml-[250px]"
               }`}
             >
               <Header user={user} />
-              <div className="mx-auto flex w-full max-w-[1540px] flex-1 flex-col px-8 pb-4 pt-[30px] max-[800px]:px-[15px] max-[800px]:pb-[100px] max-[800px]:pt-[22px]">
+              <main className="mx-auto flex w-full max-w-[1540px] flex-1 flex-col px-8 pb-4 pt-[30px] max-[800px]:px-[15px] max-[800px]:pb-0 max-[800px]:pt-[22px]">
                 <Outlet />
+              </main>
+              <div className="hidden max-[800px]:block max-[800px]:pb-[100px]">
+                <SiteFooter />
               </div>
-            </main>
+            </div>
             <MobileNav />
           </div>
         </TransactionCategoriesProvider>

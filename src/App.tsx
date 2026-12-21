@@ -1,4 +1,5 @@
 import AuditLogsPage from "@/pages/AuditLogsPage/AuditLogsPage";
+import PlansPage from "@/pages/PlansPage/PlansPage";
 import ScheduledPage from "@/pages/ScheduledPage/ScheduledPage";
 import LendingPage, { InvestmentsPage } from "@/pages/LendingPage/LendingPage";
 import DashboardPage from "@/pages/DashboardPage/DashboardPage";
@@ -29,7 +30,7 @@ const DEFAULT_SETTINGS_PATH = `${SETTINGS_PATH}/${DEFAULT_SETTINGS_SECTION}`;
 
 /** Pages that are not built yet; each is replaced by a real page in its own phase. */
 const placeholderRoutes = pageRoutes.filter(({ path }) => path !== SETTINGS_PATH);
-const openRoutes = placeholderRoutes.filter(({ roles, path }) => !roles && path !== "/scheduled" && path !== "/reports" && path !== "/dashboard" && path !== "/investments" && path !== "/credits-debits");
+const openRoutes = placeholderRoutes.filter(({ roles, path }) => !roles && path !== "/plans" && path !== "/scheduled" && path !== "/reports" && path !== "/dashboard" && path !== "/investments" && path !== "/credits-debits");
 const adminRoutes = placeholderRoutes.filter(({ roles }) => roles?.includes(UserRole.Admin));
 
 const settingsPages: Record<string, ReactElement> = {
@@ -59,6 +60,7 @@ export default function App() {
           <Route path="/investments" element={<InvestmentsPage />} />
           <Route path="/credits-debits/*" element={<LendingPage />} />
           <Route path="/dashboard" element={<DashboardPage />} />
+          <Route path="/plans" element={<PlansPage />} />
           <Route path="/scheduled" element={<ScheduledPage />} />
           <Route path="/reports" element={<ReportsPage />} />
           <Route element={<RequireRole roles={[UserRole.Admin]} />}>

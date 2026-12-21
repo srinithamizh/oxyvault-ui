@@ -2,7 +2,6 @@ import { useTranslation } from "react-i18next";
 import { Outlet } from "react-router";
 import { FiUsers } from "react-icons/fi";
 import SectionNav from "@/components/SectionNav/SectionNav";
-import SiteFooter from "@/components/SiteFooter/SiteFooter";
 import PageHeader from "@/components/PageHeader/PageHeader";
 
 export default function AdminPage() {
@@ -20,7 +19,6 @@ export default function AdminPage() {
           <Outlet />
         </div>
       </div>
-      <SiteFooter className="mt-auto pt-6" />
     </div>
   );
 }

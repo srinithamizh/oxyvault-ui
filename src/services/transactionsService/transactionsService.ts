@@ -1,3 +1,4 @@
+import { dayBoundary, localDay } from "@/pages/ReportsPage/reportDates";
 import { apiRequest } from "@/services/apiClient/apiClient";
 
 export interface Transaction {
@@ -38,7 +39,13 @@ export interface TransactionFilters {
   to?: string;
 }
 
+export interface DailyTotals {
+  income: number;
+  expense: number;
+}
+
 export interface TransactionPage {
+  dailyTotals?: Record<string, DailyTotals>;
   firstTransactionAt?: string;
   lastTransactionAt?: string;
   totalIncome: number;
@@ -97,6 +104,7 @@ function parseTransaction(value: unknown): Transaction {
 
 export async function getTransactions(filters: TransactionFilters): Promise<TransactionPage> {
   const query: Record<string, string> = {
+    timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
     page: String(filters.page),
     size: String(filters.size),
   };
@@ -127,12 +135,41 @@ export async function getTransactions(filters: TransactionFilters): Promise<Tran
     throw new Error("Unexpected report totals from /transactions.");
   }
 
+  const dailyTotals: Record<string, DailyTotals> = {};
+  if (isRecord(response.dailyTotals)) {
+    for (const [day, amounts] of Object.entries(response.dailyTotals)) {
+      if (!isRecord(amounts) || typeof amounts.income !== "number" || typeof amounts.expense !== "number") {
+        throw new Error("Invalid daily totals.");
+      }
+      dailyTotals[day] = { income: amounts.income, expense: amounts.expense };
+    }
+  }
+
+  const content = response.content.map(parseTransaction);
+  // A page boundary can cut through a day. Fetch only missing boundary aggregates
+  // using the same filters and local calendar as the original report.
+  const edges = new Set<string>();
+  if (content.length && number > 0) edges.add(localDay(content[0].createdAt));
+  if (content.length && number + 1 < totalPages) edges.add(localDay(content[content.length - 1].createdAt));
+  await Promise.all([...edges].filter(day => !dailyTotals[day]).map(async day => {
+    const from = query.from && localDay(query.from) === day ? query.from : dayBoundary(day, false);
+    const to = query.to && localDay(query.to) === day ? query.to : dayBoundary(day, true);
+    const result = await apiRequest<TransactionPage>("/transactions", {
+      query: { ...query, page: "0", size: "1", from, to }, auth: true,
+    });
+    if (!Number.isFinite(result.totalIncome) || !Number.isFinite(result.totalExpense)) {
+      throw new Error("Invalid daily totals.");
+    }
+    dailyTotals[day] = { income: result.totalIncome, expense: result.totalExpense };
+  }));
+
   return {
+    dailyTotals,
     firstTransactionAt: typeof response.firstTransactionAt === "string" ? response.firstTransactionAt : undefined,
     lastTransactionAt: typeof response.lastTransactionAt === "string" ? response.lastTransactionAt : undefined,
     totalIncome,
     totalExpense,
-    content: response.content.map(parseTransaction),
+    content,
     page: { size, number, totalElements, totalPages },
   };
 }

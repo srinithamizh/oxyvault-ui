@@ -33,6 +33,7 @@ describe("transactionsService", () => {
 
   it("gets a page of transactions with all optional filters", async () => {
     vi.mocked(apiRequest).mockResolvedValueOnce({
+      dailyTotals: { "2026-10-21": { income: 0, expense: 250.5 } },
       totalIncome: 0, totalExpense: 250.5,
       content: [transaction],
       page: { size: 25, number: 0, totalElements: 1, totalPages: 1 },
@@ -47,6 +48,7 @@ describe("transactionsService", () => {
       from: "2026-10-01T00:00:00Z",
       to: "2026-10-31T23:59:59Z",
     })).resolves.toEqual({
+      dailyTotals: { "2026-10-21": { income: 0, expense: 250.5 } },
       totalIncome: 0, totalExpense: 250.5,
       content: [transaction],
       page: { size: 25, number: 0, totalElements: 1, totalPages: 1 },
@@ -54,6 +56,7 @@ describe("transactionsService", () => {
 
     expect(apiRequest).toHaveBeenCalledWith("/transactions", {
       query: {
+        timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
         page: "0",
         size: "25",
         sourceId: "source-1",
@@ -66,6 +69,19 @@ describe("transactionsService", () => {
     });
   });
 
+  it("uses full filtered totals on split days if the API omits the day map", async () => {
+    vi.mocked(apiRequest).mockResolvedValueOnce({
+      totalIncome: 0, totalExpense: 2000, content: [transaction],
+      page: { size: 1, number: 1, totalElements: 4, totalPages: 4 },
+    }).mockResolvedValueOnce({ totalIncome: 0, totalExpense: 1740 });
+    const report = await getTransactions({ page: 1, size: 1, sourceId: "src" });
+    expect(Object.values(report.dailyTotals ?? {})).toEqual([{ income: 0, expense: 1740 }]);
+    expect(apiRequest).toHaveBeenCalledTimes(2);
+    expect(apiRequest).toHaveBeenLastCalledWith("/transactions", expect.objectContaining({
+      query: expect.objectContaining({ sourceId: "src", page: "0", from: expect.any(String), to: expect.any(String) }),
+    }));
+  });
+
   it("omits empty filters and rejects malformed page responses", async () => {
     vi.mocked(apiRequest).mockResolvedValueOnce({
       totalIncome: 0, totalExpense: 0,
@@ -75,7 +91,7 @@ describe("transactionsService", () => {
 
     await expect(getTransactions({ page: 0, size: 25, sourceId: "" })).resolves.toMatchObject({ content: [] });
     expect(apiRequest).toHaveBeenCalledWith("/transactions", {
-      query: { page: "0", size: "25" },
+      query: { timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone, page: "0", size: "25" },
       auth: true,
     });
 

@@ -30,11 +30,11 @@ export default function ManageSourcesPage() {
           </h2>
           <p className="mt-[5px] text-[10px] text-muted">{t("sources.subtitle")}</p>
         </div>
-        <div className="flex gap-2">
-          <Button variant="secondary" icon={editing ? FiCheck : FiEdit2} aria-pressed={editing} onClick={() => setEditing((current) => !current)}>
+        <div className="flex gap-2 max-[800px]:ml-auto">
+          <Button mobileIconOnly variant="secondary" icon={editing ? FiCheck : FiEdit2} aria-pressed={editing} onClick={() => setEditing((current) => !current)}>
             {t(editing ? "sources.done" : "sources.edit")}
           </Button>
-          <Button icon={FiPlus} aria-label={t("sources.add")} onClick={() => setDialog({ kind: "add" })}>
+          <Button mobileIconOnly icon={FiPlus} aria-label={t("sources.add")} onClick={() => setDialog({ kind: "add" })}>
             {t("transactionOptions.add")}
           </Button>
         </div>

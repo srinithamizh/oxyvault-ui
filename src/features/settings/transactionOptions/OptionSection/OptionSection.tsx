@@ -55,9 +55,10 @@ export default function OptionSection({
           </h2>
           <p className="mt-[5px] text-[10px] text-muted">{t(`transactionOptions.${variant}.subtitle`)}</p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex gap-2 max-[800px]:ml-auto">
           <Button
             variant="secondary"
+            mobileIconOnly
             icon={editing ? FiCheck : FiEdit2}
             aria-label={t(`transactionOptions.${variant}.${editing ? "done" : "edit"}`)}
             aria-pressed={editing}
@@ -66,6 +67,7 @@ export default function OptionSection({
             {t(editing ? "transactionOptions.done" : "transactionOptions.edit")}
           </Button>
           <Button
+            mobileIconOnly
             icon={FiPlus}
             aria-label={t(`transactionOptions.${variant}.add`)}
             onClick={() => setDialog({ kind: "add" })}

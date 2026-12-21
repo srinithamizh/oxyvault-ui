@@ -1,0 +1,51 @@
+/* Each sticky heading is bounded by its own day section below the app header. */
+.report-day {
+  top: 76px;
+  grid-template-columns: minmax(0, 1fr) fit-content(70%);
+  font-size: 14px;
+}
+.report-day-values { text-align: right; overflow-wrap: anywhere; }
+.report-day-values > span { min-width: 0; }
+.report-day-values svg { flex-shrink: 0; }
+@media (max-width: 800px) {
+  .report-day { top: 64px; font-size: clamp(11px, 3.2vw, 14px); }
+  .report-day-values { gap: 5px; }
+}
+@media (max-width: 375px) {
+  .report-day-values svg { display: none; }
+  .report-day-values { gap: 3px; }
+}
+.report-income { color: #08734c; }
+.report-expense { color: #bc4034; }
+.dark .report-income { color: #64c990; }
+.dark .report-expense { color: #ff786a; }
+
+.report-entry {
+  position: relative;
+  display: grid;
+  grid-template-columns: fit-content(48%) minmax(0, 1fr) fit-content(32%) 5rem;
+  grid-template-areas: "title tag amount actions" "meta meta amount actions";
+  align-items: center;
+  gap: 4px 12px;
+  padding: 15px 22px;
+  overflow-wrap: anywhere;
+  scroll-margin-top: 130px;
+}
+.report-title { grid-area: title; }
+.report-tag { grid-area: tag; justify-self: start; max-width: 100%; }
+.report-meta { grid-area: meta; }
+.report-amount { grid-area: amount; text-align: right; }
+.report-actions { grid-area: actions; }
+@media (width < 40rem) {
+  .report-entry {
+    grid-template-columns: minmax(0, 1fr) fit-content(55%);
+    grid-template-areas: "title amount" "tag meta";
+    padding: 13px 15px;
+    gap: 5px 10px;
+  }
+  .report-meta { text-align: right; }
+  .report-toggle { position: absolute; inset: 0; border-radius: 12px; }
+  .report-actions { grid-area: auto; grid-column: 1 / -1; position: relative; }
+  .report-entry[data-open="false"] .report-actions { display: none; }
+  .report-entry[data-open="true"] .report-toggle { bottom: 44px; }
+}

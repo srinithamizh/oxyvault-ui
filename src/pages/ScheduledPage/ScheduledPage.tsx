@@ -2,7 +2,7 @@ import { investmentTypes } from "../LendingPage/loans";
 import { useState } from "react";
 import { useSearchParams } from "react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { FiCalendar, FiEdit2, FiPlus, FiClock } from "react-icons/fi";
+import { FiCalendar, FiEdit2, FiPlus, FiStopCircle, FiClock } from "react-icons/fi";
 import Button from "@/components/Button/Button";
 import Card from "@/components/Card/Card";
 import PageHeader from "@/components/PageHeader/PageHeader";
@@ -43,7 +43,7 @@ export default function ScheduledPage() {
   });
   return <div className="flex flex-col gap-5">
     <PageHeader title="Scheduled" subtitle="Manage automatic income, expenses and payments."
-      action={<Button icon={FiPlus} onClick={() => setDialog("new")}>Add schedule</Button>} />
+      action={<Button mobileIconOnly icon={FiPlus} onClick={() => setDialog("new")}>Add schedule</Button>} />
     <Card>
       <div className="mb-5 max-w-sm">
         <SegmentedControl label="Scheduled transactions" name="view" value={history ? "history" : "upcoming"}
@@ -86,9 +86,9 @@ export default function ScheduledPage() {
             </div>
             {automatic && !plan.amount && <span className="text-sm text-muted">Enter amount when due</span>}
             {plan.amount && <strong>{formatCurrency(plan.amount + (plan.interest ?? 0))}</strong>}
-            <div className="flex gap-2">
-              <Button icon={FiEdit2} variant="secondary" disabled={stop.isPending} onClick={() => setDialog(item)}>Edit</Button>
-              <Button variant="secondary" disabled={stop.isPending} onClick={() => {
+            <div className="flex gap-2 max-[800px]:ml-auto">
+              <Button mobileIconOnly icon={FiEdit2} variant="secondary" disabled={stop.isPending} onClick={() => setDialog(item)}>Edit</Button>
+              <Button mobileIconOnly icon={FiStopCircle} variant="secondary" disabled={stop.isPending} onClick={() => {
                 if (window.confirm("Stop future postings for " + plan.name + "?")) stop.mutate(id);
               }}>Stop</Button>
             </div>

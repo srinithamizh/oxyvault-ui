@@ -13,7 +13,6 @@ import { displayDate, getInvestments, getLoans, today, type Direction, type Loan
 import SavingsDetails from "./SavingsDetails";
 import LoanForm from "./LoanForm";
 import SectionNav from "@/components/SectionNav/SectionNav";
-import SiteFooter from "@/components/SiteFooter/SiteFooter";
 import SourcesProvider from "@/features/settings/sources/SourcesProvider/SourcesProvider";
 import PaymentMethodsProvider from "@/features/settings/paymentMethods/PaymentMethodsProvider/PaymentMethodsProvider";
 
@@ -93,9 +92,9 @@ function LoanSection({ direction, loans, focus, investments = false }: { investm
   const visible = loans.filter(loan => (loan.outstanding === 0) === settled);
   const total = visible.reduce((sum, item) => sum + (settled ? item.principal : item.outstanding), 0);
   return <Card aria-label={title} className="min-w-0">
-    <div className="flex flex-wrap items-center justify-between gap-4">
-      <div className="flex items-center gap-3">
-        <span className={"grid size-11 place-items-center rounded-xl " + (investments ? "bg-accent-soft text-accent-dark" : credit ? "bg-success-soft text-success-text" : "bg-danger-soft text-danger")}>
+    <div className="flex items-center justify-between gap-4">
+      <div className="flex min-w-0 items-center gap-3">
+        <span className={"grid size-11 shrink-0 place-items-center rounded-xl " + (investments ? "bg-accent-soft text-accent-dark" : credit ? "bg-success-soft text-success-text" : "bg-danger-soft text-danger")}>
           <Icon size={22} aria-hidden="true" />
         </span>
         <div>
@@ -103,7 +102,7 @@ function LoanSection({ direction, loans, focus, investments = false }: { investm
           <p className="text-sm text-muted">{investments ? "Deposits, savings schemes and mutual funds" : credit ? "Money you borrowed" : "Money you lent"}</p>
         </div>
       </div>
-      {!focus && <Button icon={FiPlus} onClick={() => setDialog("add")}>{investments ? "Add investment" : credit ? "Add credit" : "Add debit"}</Button>}
+      {!focus && <Button mobileIconOnly icon={FiPlus} onClick={() => setDialog("add")}>{investments ? "Add investment" : credit ? "Add credit" : "Add debit"}</Button>}
     </div>
     <div className="my-5 flex flex-wrap items-center justify-between gap-3">
       <div className="flex rounded-xl border border-border bg-surface-2 p-1">
@@ -179,7 +178,6 @@ export default function LendingPage() {
           </Routes>}
       </div>
     </div>
-    <SiteFooter className="mt-auto pt-6" />
   </div>;
 }
 
@@ -198,6 +196,5 @@ export function InvestmentsPage() {
       : query.isPending ? <Card role="status">Loading investments…</Card>
       : id && !focus ? <Card>Investment unavailable.</Card>
       : <LoanSection investments key={focus?.id ?? "portfolio"} direction="DEBIT" focus={focus} loans={focus ? [focus] : query.data} />}
-    <SiteFooter className="mt-auto pt-6" />
   </div>;
 }

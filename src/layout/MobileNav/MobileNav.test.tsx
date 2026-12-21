@@ -106,10 +106,11 @@ describe("MobileNav", () => {
     expect(screen.queryByRole("button", { name: "More" })).not.toBeInTheDocument();
   });
 
-  it("hides Admin Panel from regular users, who then need no More button", () => {
+  it("offers Expense Plans in More without exposing Admin Panel to regular users", async () => {
+    const user = userEvent.setup();
     renderWithProviders(<MobileNav />, { user: { ...testUser, role: UserRole.User } });
-    expect(within(getBar()).getAllByRole("link")).toHaveLength(5);
-    expect(screen.queryByRole("link", { name: "Admin Panel" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "More" })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "More" }));
+    expect(screen.getByRole("menuitem", { name: "Expense Plans" })).toHaveAttribute("href", "/plans");
+    expect(screen.queryByRole("menuitem", { name: /Admin Panel/ })).not.toBeInTheDocument();
   });
 });

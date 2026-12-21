@@ -95,13 +95,13 @@ export default function AuditLogsPage() {
           );
         })}
       </ol>
-      {(total > 1 || page > 0) && <div className="flex items-center justify-end gap-3 border-t border-border pt-3">
-        <span className="mr-auto text-xs text-muted" aria-live="polite">
+      {(total > 1 || page > 0) && <div className="flex items-center justify-end gap-3 border-t border-border pt-3 max-[800px]:justify-center">
+        <span className="max-[800px]:order-1 max-[800px]:mr-0 mr-auto text-xs text-muted" aria-live="polite">
           {total > 0 && t("settings.audit.page", { page: page + 1, total })}
         </span>
         <IconButton icon={FiChevronLeft} label={t("settings.audit.previous")} disabled={page === 0}
           onClick={() => setPage(page - 1)} />
-        <IconButton icon={FiChevronRight} label={t("settings.audit.next")} disabled={page + 1 >= total}
+        <IconButton className="max-[800px]:order-2" icon={FiChevronRight} label={t("settings.audit.next")} disabled={page + 1 >= total}
           onClick={() => setPage(page + 1)} />
       </div>}
     </Card>

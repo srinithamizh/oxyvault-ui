@@ -17,6 +17,7 @@
     "mobile": "Mobile",
     "dashboard": "Dashboard",
     "reports": "Reports",
+    "plans": "Expense Plans",
     "scheduled": "Scheduled",
     "creditsDebits": "Credits / Debits",
     "investments": "Investments",
@@ -172,8 +173,7 @@
   },
   "sidebar": {
     "collapse": "Collapse sidebar",
-    "expand": "Expand sidebar",
-    "statementReminder": "Verify reports against bank statements.\nEntries here don’t move money."
+    "expand": "Expand sidebar"
   },
   "header": {
     "toggleTheme": "Toggle theme",

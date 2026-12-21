@@ -194,6 +194,45 @@ describe("ReportsPage", () => {
     });
   });
 
+  it("shows both daily values even when grouped totals are absent", async () => {
+    vi.mocked(getTransactions).mockResolvedValue({
+      ...page(), content: [row, { ...row, id: "pay", description: "Pay", amount: 35000, categoryId: "category-income" }],
+    });
+    renderReports();
+    const day = await screen.findByRole("region", { name: /^Transactions on / });
+    expect(day).toHaveTextContent("Income ₹35,000.00|Expense ₹250.50");
+  });
+
+  it("groups local days, shows full filtered totals and expands mobile row actions", async () => {
+    const user = userEvent.setup();
+    const today = new Date(2025, 11, 20, 12).toISOString();
+    const yesterday = new Date(2025, 11, 19, 10).toISOString();
+    vi.mocked(getTransactions).mockResolvedValue({
+      ...page(),
+      dailyTotals: {
+        "2025-12-20": { income: 0, expense: 1740 },
+        "2025-12-19": { income: 45000, expense: 0 },
+      },
+      content: [
+        { ...row, createdAt: today },
+        { ...row, id: "t2", description: "Groceries", createdAt: today },
+        { ...row, id: "t3", description: "Pay", categoryId: "category-income", createdAt: yesterday },
+      ],
+    });
+    renderReports();
+    const days = await screen.findAllByRole("region", { name: /^Transactions on / });
+    expect(days).toHaveLength(2);
+    expect(within(days[0]).getByText("Saturday - 20 December 2025")).toBeInTheDocument();
+    expect(within(days[0]).getByText("Sat - 20 Dec 25")).toBeInTheDocument();
+    expect(within(days[0]).getAllByRole("listitem")).toHaveLength(2);
+    expect(days[0]).toHaveTextContent("₹1,740.00");
+    expect(days[1]).toHaveTextContent("₹45,000.00");
+    const toggle = screen.getByRole("button", { name: "Actions for Lunch" });
+    await user.click(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    expect(within(screen.getByRole("region", { name: "Lunch" })).getByText("Cafe")).toBeVisible();
+  });
+
   it("expands notes independently and omits the info button for blank notes", async () => {
     const user = userEvent.setup();
     vi.mocked(getTransactions).mockResolvedValue({

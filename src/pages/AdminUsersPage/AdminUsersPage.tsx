@@ -280,7 +280,7 @@ export default function AdminUsersPage() {
                 </tbody>
               </table>
             </div>
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-5 py-3 max-[800px]:px-0">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-5 py-3 max-[800px]:px-0 max-[800px]:flex-col">
               <p className="text-xs text-muted">
                 {page && page.totalElements > 0
                   ? t("adminUsers.paginationSummary", {
@@ -290,7 +290,7 @@ export default function AdminUsersPage() {
                     })
                   : t("adminUsers.paginationEmpty")}
               </p>
-              <div className="flex flex-wrap items-center gap-2 max-[800px]:w-full max-[800px]:justify-between max-[800px]:gap-1 max-[800px]:[&>button]:px-1">
+              <div className="flex flex-wrap items-center gap-2 max-[800px]:w-full max-[800px]:justify-center max-[800px]:gap-1 max-[800px]:[&>button]:px-1">
                 <Button
                   variant="secondary"
                   icon={FiChevronLeft}

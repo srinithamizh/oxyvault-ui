@@ -1,5 +1,5 @@
 import type { IconType } from "react-icons";
-import { FiBarChart2, FiCalendar, FiGrid, FiRepeat, FiShield, FiTrendingUp } from "react-icons/fi";
+import { FiFolder, FiBarChart2, FiCalendar, FiGrid, FiRepeat, FiShield, FiTrendingUp } from "react-icons/fi";
 import type { TranslationKey } from "@/types/i18n";
 import { UserRole } from "@/types/user";
 
@@ -21,6 +21,7 @@ export const navItems: NavItem[] = [
   { labelKey: "nav.scheduled", path: "/scheduled", icon: FiCalendar },
   { labelKey: "nav.creditsDebits", path: "/credits-debits", icon: FiRepeat, mobileLabelKey: "nav.lending" },
   { labelKey: "nav.investments", path: "/investments", icon: FiTrendingUp },
+  { labelKey: "nav.plans", path: "/plans", icon: FiFolder },
   { labelKey: "nav.adminPanel", path: "/admin", icon: FiShield, badgeKey: "nav.adminBadge", roles: [UserRole.Admin] },
 ];
 
