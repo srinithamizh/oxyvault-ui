@@ -1,10 +1,8 @@
-import AuditLogsPage from "@/pages/AuditLogsPage/AuditLogsPage";
-import PlansPage from "@/pages/PlansPage/PlansPage";
-import ScheduledPage from "@/pages/ScheduledPage/ScheduledPage";
-import LendingPage, { InvestmentsPage } from "@/pages/LendingPage/LendingPage";
+import Transfers from "@/pages/Money/Transfers";
+import Budgets from "@/pages/Money/Budgets";
 import DashboardPage from "@/pages/DashboardPage/DashboardPage";
 import { UserRole } from "@/types/user";
-import type { ReactElement } from "react";
+import { lazy, type ReactElement } from "react";
 import { Navigate, Route, Routes } from "react-router";
 import { pageRoutes, SETTINGS_PATH } from "@/app/navigation";
 import { DEFAULT_SETTINGS_SECTION, settingsSections } from "@/app/settingsSections";
@@ -17,21 +15,37 @@ import LoginPage from "@/pages/LoginPage/LoginPage";
 import PlaceholderPage from "@/pages/PlaceholderPage/PlaceholderPage";
 import RegisterPage from "@/pages/RegisterPage/RegisterPage";
 import SettingsPage from "@/pages/SettingsPage/SettingsPage";
-import ManageSourcesPage from "@/pages/ManageSourcesPage/ManageSourcesPage";
-import PaymentMethodsPage from "@/pages/PaymentMethodsPage/PaymentMethodsPage";
-import TransactionCategoriesPage from "@/pages/TransactionCategoriesPage/TransactionCategoriesPage";
-import AppearanceSettingsPage from "@/pages/AppearanceSettingsPage/AppearanceSettingsPage";
 import AdminPage from "@/pages/AdminPage/AdminPage";
-import AdminUsersPage from "@/pages/AdminUsersPage/AdminUsersPage";
-import ReportsPage from "@/pages/ReportsPage/ReportsPage";
+
+const SavingsGoals = lazy(() => import("@/pages/Money/SavingsGoals"));
+const PlansPage = lazy(() => import("@/pages/PlansPage/PlansPage"));
+const ScheduledPage = lazy(() => import("@/pages/ScheduledPage/ScheduledPage"));
+const ReportsPage = lazy(() => import("@/pages/ReportsPage/ReportsPage"));
+const AdminUsersPage = lazy(() => import("@/pages/AdminUsersPage/AdminUsersPage"));
+const AuditLogsPage = lazy(() => import("@/pages/AuditLogsPage/AuditLogsPage"));
+const ManageSourcesPage = lazy(() => import("@/pages/ManageSourcesPage/ManageSourcesPage"));
+const PaymentMethodsPage = lazy(() => import("@/pages/PaymentMethodsPage/PaymentMethodsPage"));
+const TransactionCategoriesPage = lazy(() => import("@/pages/TransactionCategoriesPage/TransactionCategoriesPage"));
+const AppearanceSettingsPage = lazy(() => import("@/pages/AppearanceSettingsPage/AppearanceSettingsPage"));
+const LendingPage = lazy(() => import("@/pages/LendingPage/LendingPage"));
+const InvestmentsPage = lazy(() => import("@/pages/LendingPage/LendingPage").then(module => ({ default: module.InvestmentsPage })));
 
 /** Absolute on purpose: a relative target inside a splat route would be appended to the unknown path and loop. */
 const DEFAULT_SETTINGS_PATH = `${SETTINGS_PATH}/${DEFAULT_SETTINGS_SECTION}`;
 
-/** Pages that are not built yet; each is replaced by a real page in its own phase. */
-const placeholderRoutes = pageRoutes.filter(({ path }) => path !== SETTINGS_PATH);
-const openRoutes = placeholderRoutes.filter(({ roles, path }) => !roles && path !== "/plans" && path !== "/scheduled" && path !== "/reports" && path !== "/dashboard" && path !== "/investments" && path !== "/credits-debits");
-const adminRoutes = placeholderRoutes.filter(({ roles }) => roles?.includes(UserRole.Admin));
+const pages: Record<string, ReactElement> = {
+  "/dashboard": <DashboardPage />,
+  "/reports": <ReportsPage />,
+  "/scheduled": <ScheduledPage />,
+  "/investments": <InvestmentsPage />,
+  "/credits-debits": <LendingPage />,
+  "/plans": <PlansPage />,
+  "/transfers": <Transfers />,
+  "/budgets": <Budgets />,
+  "/savings-goals": <SavingsGoals />,
+};
+const openRoutes = pageRoutes.filter(({ roles, path }) => !roles && path !== SETTINGS_PATH);
+const adminRoutes = pageRoutes.filter(({ roles }) => roles?.includes(UserRole.Admin));
 
 const settingsPages: Record<string, ReactElement> = {
   appearance: <AppearanceSettingsPage />,
@@ -55,14 +69,9 @@ export default function App() {
         <Route index element={<Navigate to="/dashboard" replace />} />
         <Route element={<AppShell />}>
           {openRoutes.map(({ labelKey, path }) => (
-            <Route key={path} path={path} element={<PlaceholderPage titleKey={labelKey} />} />
+            <Route key={path} path={path === "/credits-debits" ? path + "/*" : path}
+              element={pages[path] ?? <PlaceholderPage titleKey={labelKey} />} />
           ))}
-          <Route path="/investments" element={<InvestmentsPage />} />
-          <Route path="/credits-debits/*" element={<LendingPage />} />
-          <Route path="/dashboard" element={<DashboardPage />} />
-          <Route path="/plans" element={<PlansPage />} />
-          <Route path="/scheduled" element={<ScheduledPage />} />
-          <Route path="/reports" element={<ReportsPage />} />
           <Route element={<RequireRole roles={[UserRole.Admin]} />}>
             <Route path="/admin" element={<AdminPage />}>
               <Route index element={<Navigate to="/admin/users" replace />} />

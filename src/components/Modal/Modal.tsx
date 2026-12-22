@@ -45,10 +45,24 @@ export default function Modal({ placement, title, description, onClose, children
 
   useEffect(() => {
     const previouslyFocused = document.activeElement as HTMLElement | null;
-    dialogRef.current?.focus();
+    const panel = dialogRef.current;
+    panel?.focus();
 
     const onKeyDown = (event: KeyboardEvent) => {
+      if (!panel || event.defaultPrevented || !panel.contains(document.activeElement)) return;
       if (event.key === "Escape") onCloseRef.current();
+      if (event.key !== "Tab" || panel.querySelector("dialog[open]")) return;
+      const controls = Array.from(panel.querySelectorAll<HTMLElement>(
+        'button:enabled, input:enabled:not([type="hidden"]), textarea:enabled, select:enabled, a[href], [tabindex="0"]',
+      )).filter(el => el.tabIndex >= 0 && !el.closest("[hidden]") && el.getClientRects().length);
+      const first = controls[0];
+      const last = controls.at(-1);
+      if (!first || !last) return;
+      const focused = document.activeElement;
+      if (event.shiftKey ? focused === first || focused === panel : focused === last) {
+        event.preventDefault();
+        (event.shiftKey ? last : first).focus();
+      }
     };
     document.addEventListener("keydown", onKeyDown);
     return () => {

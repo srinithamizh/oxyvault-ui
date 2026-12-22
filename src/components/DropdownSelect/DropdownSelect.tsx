@@ -13,6 +13,7 @@ interface DropdownPosition {
   left: number;
   width: number;
   openAbove: boolean;
+  maxHeight: number;
 }
 
 interface DropdownSelectProps {
@@ -41,12 +42,20 @@ export default function DropdownSelect({
   const updatePosition = useCallback(() => {
     const rect = triggerRef.current?.getBoundingClientRect();
     if (!rect) return;
-    const estimatedMenuHeight = Math.min((options.length + 1) * 40 + 8, 248);
-    const openAbove = rect.bottom + estimatedMenuHeight > window.innerHeight && rect.top > estimatedMenuHeight;
+    const viewport = window.visualViewport;
+    const top = viewport?.offsetTop ?? 0;
+    const left = viewport?.offsetLeft ?? 0;
+    const height = viewport?.height ?? window.innerHeight;
+    const width = viewport?.width ?? window.innerWidth;
+    const above = rect.top - top - 12;
+    const below = top + height - rect.bottom - 12;
+    const openAbove = below < Math.min((options.length + 1) * 40 + 10, 240) && above > below;
+    const menuWidth = Math.min(rect.width, width - 16);
     setPosition({
       top: openAbove ? rect.top - 4 : rect.bottom + 4,
-      left: Math.max(8, Math.min(rect.left, window.innerWidth - rect.width - 8)),
-      width: rect.width,
+      left: Math.max(left + 8, Math.min(rect.left, left + width - menuWidth - 8)),
+      width: menuWidth,
+      maxHeight: Math.max(0, Math.min(240, openAbove ? above : below)),
       openAbove,
     });
   }, [options.length]);
@@ -61,20 +70,30 @@ export default function DropdownSelect({
     };
     const handleKeyDown = (event: globalThis.KeyboardEvent) => {
       if (event.key === "Escape") {
+        event.preventDefault();
+        event.stopPropagation();
         setOpen(false);
         triggerRef.current?.focus();
       }
     };
 
+    const reposition = (event: Event) => {
+      if (event.target !== menuRef.current) updatePosition();
+    };
+    const viewport = window.visualViewport;
+    viewport?.addEventListener("resize", updatePosition);
+    viewport?.addEventListener("scroll", updatePosition);
     document.addEventListener("pointerdown", dismiss);
-    document.addEventListener("keydown", handleKeyDown);
+    document.addEventListener("keydown", handleKeyDown, true);
     window.addEventListener("resize", updatePosition);
-    window.addEventListener("scroll", updatePosition, true);
+    window.addEventListener("scroll", reposition, true);
     return () => {
+      viewport?.removeEventListener("resize", updatePosition);
+      viewport?.removeEventListener("scroll", updatePosition);
       document.removeEventListener("pointerdown", dismiss);
-      document.removeEventListener("keydown", handleKeyDown);
+      document.removeEventListener("keydown", handleKeyDown, true);
       window.removeEventListener("resize", updatePosition);
-      window.removeEventListener("scroll", updatePosition, true);
+      window.removeEventListener("scroll", reposition, true);
     };
   }, [open, updatePosition]);
 
@@ -86,13 +105,16 @@ export default function DropdownSelect({
   const openMenu = () => {
     updatePosition();
     setOpen(true);
-    requestAnimationFrame(() => {
-      const selectedIndex = options.findIndex((option) => option.value === value) + 1;
-      focusOption(selectedIndex >= 0 ? selectedIndex : 0);
-    });
+    requestAnimationFrame(() => focusOption(options.findIndex(option => option.value === value) + 1));
   };
 
   const handleMenuKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.key === "Tab") {
+      // Resume the form's tab order from the trigger, outside the portaled menu.
+      triggerRef.current?.focus();
+      setOpen(false);
+      return;
+    }
     const optionElements = menuRef.current?.querySelectorAll<HTMLButtonElement>('[role="option"]');
     if (!optionElements?.length) return;
     const currentIndex = Array.from(optionElements).indexOf(document.activeElement as HTMLButtonElement);
@@ -113,7 +135,7 @@ export default function DropdownSelect({
   const allOptions = [{ value: "", label: placeholder }, ...options];
 
   return (
-    <div className="flex flex-col gap-2 text-xs font-semibold text-muted">
+    <div className="flex min-w-0 flex-col gap-2 text-xs font-semibold text-muted">
       <span id={`${id}-label`}>{label}</span>
       <button
         ref={triggerRef}
@@ -131,9 +153,9 @@ export default function DropdownSelect({
             if (!open) openMenu();
           }
         }}
-        className="flex w-full items-center justify-between gap-3 rounded-[9px] border border-border bg-surface px-3 py-3 text-left text-sm font-normal text-fg outline-none transition-colors hover:bg-surface-2 focus-visible:ring-2 focus-visible:ring-accent"
+        className="flex w-full min-w-0 items-center justify-between gap-3 rounded-[9px] border border-border bg-surface px-3 py-3 text-left text-sm font-normal text-fg outline-none transition-colors hover:bg-surface-2 focus-visible:ring-2 focus-visible:ring-accent"
       >
-        <span className={value ? selectedOption?.labelClassName : "text-muted"}>{selectedOption?.label ?? placeholder}</span>
+        <span className={"truncate " + (value ? selectedOption?.labelClassName ?? "" : "text-muted")}>{selectedOption?.label ?? placeholder}</span>
         <FiChevronDown
           aria-hidden="true"
           className={`shrink-0 text-muted transition-transform ${open ? "rotate-180" : ""}`}
@@ -147,10 +169,10 @@ export default function DropdownSelect({
           role="listbox"
           aria-labelledby={`${id}-label`}
           onKeyDown={handleMenuKeyDown}
-          className={`fixed z-[250] max-h-60 overflow-y-auto rounded-lg border border-border bg-surface p-1 shadow-card ${
+          className={`fixed z-[250] overscroll-contain overflow-y-auto rounded-lg border border-border bg-surface p-1 shadow-card ${
             position.openAbove ? "-translate-y-full" : ""
           }`}
-          style={{ top: position.top, left: position.left, width: position.width }}
+          style={{ top: position.top, left: position.left, width: position.width, maxHeight: position.maxHeight }}
         >
           {allOptions.map((option) => (
             <button
@@ -169,7 +191,7 @@ export default function DropdownSelect({
                   : "text-fg hover:bg-surface-2"
               }`}
             >
-              <span className={option.labelClassName}>{option.label}</span>
+              <span className={"min-w-0 [overflow-wrap:anywhere] " + (option.labelClassName ?? "")}>{option.label}</span>
               {value === option.value && <FiCheck aria-hidden="true" size={15} />}
             </button>
           ))}

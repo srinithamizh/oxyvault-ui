@@ -1,5 +1,5 @@
 import ReportTag from "@/components/ReportTag/ReportTag";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FiArrowDownLeft, FiArrowUpRight, FiEdit2, FiEye, FiInfo, FiTrash2 } from "react-icons/fi";
 import { Link } from "react-router";
@@ -14,14 +14,28 @@ import "./DailyTransactions.css";
 const money = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" });
 const time = new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit", hour12: true });
 
+const dates = {
+  long: new Intl.DateTimeFormat("en-GB", { weekday: "long", month: "long", day: "numeric", year: "numeric" }),
+  short: new Intl.DateTimeFormat("en-GB", { weekday: "short", month: "short", day: "numeric", year: "2-digit" }),
+};
+
+function groupDays(rows: Transaction[]) {
+  const groups = new Map<string, Transaction[]>();
+  for (const row of rows) {
+    const day = localDay(row.createdAt);
+    const list = groups.get(day);
+    if (list) list.push(row);
+    else groups.set(day, [row]);
+  }
+  return groups;
+}
+
 function DayHeader({ day, totals }: { day: string; totals: DailyTotals }) {
   const { t } = useTranslation();
   const date = new Date(day + "T12:00:00");
   const label = (format: "short" | "long") => {
-    const weekday = date.toLocaleDateString("en-GB", { weekday: format });
-    const month = date.toLocaleDateString("en-GB", { month: format });
-    const year = String(date.getFullYear());
-    return weekday + " - " + date.getDate() + " " + month + " " + (format === "short" ? year.slice(-2) : year);
+    const parts = Object.fromEntries(dates[format].formatToParts(date).map(part => [part.type, part.value]));
+    return parts.weekday + " - " + parts.day + " " + parts.month + " " + parts.year;
   };
   return <div className="report-day sticky z-[5] grid items-center gap-x-2 bg-page px-1 py-2.5 font-bold">
     <h3 className="text-[1em]">
@@ -55,20 +69,17 @@ export default function DailyTransactions({ rows, totals, onEdit, onDelete }: Pr
   const { methods } = usePaymentMethods();
   const { categories } = useTransactionCategories();
   const [expanded, setExpanded] = useState(new Set<string>());
-  const groups = new Map<string, Transaction[]>();
-  for (const row of rows) {
-    const day = localDay(row.createdAt);
-    const list = groups.get(day);
-    if (list) list.push(row);
-    else groups.set(day, [row]);
-  }
+  const groups = useMemo(() => groupDays(rows), [rows]);
+  const sourcesById = useMemo(() => new Map(allSources.map(item => [item.id, item])), [allSources]);
+  const methodsById = useMemo(() => new Map(methods.map(item => [item.id, item])), [methods]);
+  const categoriesById = useMemo(() => new Map(categories.map(item => [item.id, item])), [categories]);
 
   // Older responses may omit daily totals. Complete days can be summed in paise.
   function sumDay(items: Transaction[]) {
     let income = 0;
     let expense = 0;
     for (const row of items) {
-      const type = categories.find(c => c.id === row.categoryId)?.type;
+      const type = categoriesById.get(row.categoryId)?.type;
       if (type === "income") income += Math.round(row.amount * 100);
       if (type === "expense") expense += Math.round(row.amount * 100);
     }
@@ -90,12 +101,13 @@ export default function DailyTransactions({ rows, totals, onEdit, onDelete }: Pr
       <DayHeader day={day} totals={totals?.[day] ?? sumDay(items)} />
       <ul className="divide-y divide-border rounded-2xl border border-border bg-surface">
         {items.map(row => {
-          const source = allSources.find(s => s.id === row.sourceId);
-          const method = methods.find(m => m.id === row.paymentId);
-          const category = categories.find(c => c.id === row.categoryId);
+          const source = sourcesById.get(row.sourceId);
+          const method = methodsById.get(row.paymentId);
+          const category = categoriesById.get(row.categoryId);
           const cash = source?.type === "cash" && method?.name.trim().toLowerCase() === "cash";
           const loan = row.loanId || source?.type === "loan";
-          const income = category?.type === "income";
+          const move = row.transfer;
+          const income = move ? move.direction === "TRANSFER_IN" : category?.type === "income";
           const notes = row.additionalInfo?.trim();
           const details = Boolean(notes || row.loanInterest);
           const open = expanded.has(row.id);
@@ -112,20 +124,20 @@ export default function DailyTransactions({ rows, totals, onEdit, onDelete }: Pr
                   label={t("reports.notesFor", { description: row.description })} aria-controls={notesId}
                   aria-expanded={open} onClick={() => toggle(row.id)} />}
               </div>
-              <ReportTag className="report-tag" name={category?.name ?? unknown} />
+              <ReportTag className="report-tag" name={move ? (income ? "Transfer In" : "Transfer Out") : category?.name ?? unknown} />
               <div className="report-meta text-xs text-muted">
-                <span>{source?.name ?? unknown}</span>
-                {!cash && <><span> · </span><span>{method?.name ?? unknown}</span></>}
+                <span>{move?.account ?? source?.name ?? unknown}</span>
+                {!move && !cash && <><span> · </span><span>{method?.name ?? unknown}</span></>}
                 <span> · </span><time dateTime={row.createdAt}>{time.format(new Date(row.createdAt))}</time>
               </div>
               <strong className={"report-amount flex items-center justify-end gap-1 text-lg tabular-nums " +
-                (!category ? "text-muted" : income ? "report-income" : "report-expense")}>
+                (!move && !category ? "text-muted" : income ? "report-income" : "report-expense")}>
                 {category && <span className="sr-only">{t(income ? "transactionOptions.kinds.income" : "transactionOptions.kinds.expense")}</span>}
                 <span className="min-w-0">{money.format(row.amount)}</span>
-                {category && (income ? <FiArrowDownLeft className="shrink-0" aria-hidden /> : <FiArrowUpRight className="shrink-0" aria-hidden />)}
+                {(move || category) && (income ? <FiArrowDownLeft className="shrink-0" aria-hidden /> : <FiArrowUpRight className="shrink-0" aria-hidden />)}
               </strong>
               <div id={actionsId} className="report-actions flex items-center justify-end gap-2">
-                {loan ? <Link className="grid size-9 place-items-center rounded-lg text-muted hover:bg-surface-2"
+                {move ? <Link to="/transfers" aria-label="View transfers" className="p-2 text-muted"><FiEye size={18} /></Link> : loan ? <Link className="grid size-9 place-items-center rounded-lg text-muted hover:bg-surface-2"
                   to={(row.investmentKind ? "/investments?loan=" : "/credits-debits?loan=") + encodeURIComponent(row.loanId ?? row.sourceId)}
                   title={t("reports.details")} aria-label={t("reports.viewDetails", { description: row.description })}>
                   <FiEye size={18} aria-hidden />

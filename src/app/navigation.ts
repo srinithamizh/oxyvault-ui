@@ -1,5 +1,5 @@
 import type { IconType } from "react-icons";
-import { FiFolder, FiBarChart2, FiCalendar, FiGrid, FiRepeat, FiShield, FiTrendingUp } from "react-icons/fi";
+import { FiFlag, FiTarget, FiShuffle, FiFolder, FiBarChart2, FiCalendar, FiGrid, FiRepeat, FiShield, FiTrendingUp } from "react-icons/fi";
 import type { TranslationKey } from "@/types/i18n";
 import { UserRole } from "@/types/user";
 
@@ -22,6 +22,9 @@ export const navItems: NavItem[] = [
   { labelKey: "nav.creditsDebits", path: "/credits-debits", icon: FiRepeat, mobileLabelKey: "nav.lending" },
   { labelKey: "nav.investments", path: "/investments", icon: FiTrendingUp },
   { labelKey: "nav.plans", path: "/plans", icon: FiFolder },
+  { labelKey: "nav.transfers", path: "/transfers", icon: FiShuffle },
+  { labelKey: "nav.budgets", path: "/budgets", icon: FiTarget },
+  { labelKey: "nav.savingsGoals", path: "/savings-goals", icon: FiFlag },
   { labelKey: "nav.adminPanel", path: "/admin", icon: FiShield, badgeKey: "nav.adminBadge", roles: [UserRole.Admin] },
 ];
 

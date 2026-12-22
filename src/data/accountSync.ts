@@ -5,7 +5,7 @@ import { apiRequest, openAccountSocket } from "@/services/apiClient/apiClient";
 
 const financialKeys = new Set([
   "dashboard", "sources", "paymentMethods", "transactionCategories", "transactions",
-  "favorites", "plans", "loans", "investments", "schedules", "schedule-notifications",
+  "savings-goals", "availability", "transfers", "budgets", "favorites", "plans", "loans", "investments", "schedules", "schedule-notifications",
 ]);
 
 export function refreshFinances(client: QueryClient, userId: string) {

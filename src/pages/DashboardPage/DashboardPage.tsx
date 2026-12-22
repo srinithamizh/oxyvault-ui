@@ -9,6 +9,7 @@ import PageHeader from "@/components/PageHeader/PageHeader";
 import { useAuth } from "@/hooks/useAuth/useAuth";
 import { useSources } from "@/hooks/useSources/useSources";
 import { formatCurrency as money } from "@/utils/formatCurrency/formatCurrency";
+import Spending from "../Money/Spending";
 import Charts from "./Charts";
 import { getDashboard, type Dashboard } from "./dashboard";
 
@@ -114,6 +115,7 @@ export default function DashboardPage() {
     {query.isPending && <Card role="status">{t("common.loading")}</Card>}
     {query.isError && <Card role="alert">Couldn’t refresh the dashboard. <button className="text-accent-dark underline" onClick={() => void query.refetch()}>Retry</button></Card>}
     {query.data && <Charts data={query.data} />}
+    <Spending />
     <Accounts />
     {query.data && <Recent entries={query.data.recent} />}
   </div>;

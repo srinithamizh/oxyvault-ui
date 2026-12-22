@@ -74,20 +74,19 @@ describe("App routing", () => {
     beginSession("test-token");
     renderWithProviders(<App />, {
       route: "/dashboard",
-      initialSources: null,
-      initialMethods: null,
-      initialCategories: null,
+      useShellProviders: true,
     });
 
     await waitFor(() => {
       expect(getSources).toHaveBeenCalledTimes(1);
-      expect(getPaymentMethods).toHaveBeenCalledTimes(1);
-      expect(getCategories).toHaveBeenCalledTimes(1);
+      expect(getPaymentMethods).not.toHaveBeenCalled();
+      expect(getCategories).not.toHaveBeenCalled();
     });
     expect(getUsers).not.toHaveBeenCalled();
 
     const sidebar = screen.getByRole("navigation", { name: "Primary" });
     await user.click(within(sidebar).getByRole("link", { name: "Reports" }));
+    await screen.findByRole("heading", { level: 1, name: "Reports" });
     await user.click(within(sidebar).getByRole("link", { name: "Dashboard" }));
 
     expect(getSources).toHaveBeenCalledTimes(1);
@@ -109,9 +108,7 @@ describe("App routing", () => {
     beginSession("test-token");
     renderWithProviders(<App />, {
       route: "/admin/users",
-      initialSources: null,
-      initialMethods: null,
-      initialCategories: null,
+      useShellProviders: true,
     });
 
     await waitFor(() => expect(getUsers).toHaveBeenCalledWith(0, 20));
@@ -130,9 +127,9 @@ describe("App routing", () => {
     expect(screen.getByRole("heading", { level: 1, name: "Dashboard" })).toBeInTheDocument();
   });
 
-  it.each(pageRoutes)("renders the $labelKey page at $path", ({ labelKey, path }) => {
+  it.each(pageRoutes)("renders the $labelKey page at $path", async ({ labelKey, path }) => {
     renderWithProviders(<App />, { route: path });
-    expect(screen.getByRole("heading", { level: 1, name: i18n.t(labelKey) })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: i18n.t(labelKey) })).toBeInTheDocument();
   });
 
   it("reaches the Profile page from the profile menu", async () => {
@@ -208,20 +205,20 @@ describe("App routing", () => {
     const sidebar = screen.getByRole("navigation", { name: "Primary" });
     await user.click(within(sidebar).getByRole("link", { name: "Reports" }));
 
-    expect(screen.getByRole("heading", { level: 1, name: "Reports" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: "Reports" })).toBeInTheDocument();
     expect(within(sidebar).getByRole("link", { name: "Reports" })).toHaveAttribute("aria-current", "page");
     expect(within(sidebar).getByRole("link", { name: "Dashboard" })).not.toHaveAttribute("aria-current");
   });
 
-  it("lets admins open the Admin Panel", () => {
+  it("lets admins open the Admin Panel", async () => {
     renderWithProviders(<App />, { route: "/admin", user: { ...testUser, role: UserRole.Admin } });
-    expect(screen.getByRole("heading", { level: 1, name: "Admin Panel" })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { level: 2, name: "Manage Users" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: "Admin Panel" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 2, name: "Manage Users" })).toBeInTheDocument();
   });
 
-  it("opens the Manage Users subpage directly", () => {
+  it("opens the Manage Users subpage directly", async () => {
     renderWithProviders(<App />, { route: "/admin/users", user: { ...testUser, role: UserRole.Admin } });
-    expect(screen.getByRole("heading", { level: 2, name: "Manage Users" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 2, name: "Manage Users" })).toBeInTheDocument();
   });
 
   it("sends regular users away from the Admin Panel", () => {

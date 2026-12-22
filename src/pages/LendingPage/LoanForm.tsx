@@ -1,3 +1,5 @@
+import { requestId as createRequestId } from "@/utils/requestId";
+import DateField from "@/components/DateTimePicker/DateField";
 import { useState, type FormEvent } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router";
@@ -42,7 +44,7 @@ export default function LoanForm({ investments = false, direction, loan, close }
   const accounts = sources.filter(s => s.type === "cash" || s.type === "bank");
   const { user } = useAuth();
   const client = useQueryClient();
-  const [requestId] = useState(() => crypto.randomUUID());
+  const [requestId] = useState(createRequestId);
   const [plan, setPlan] = useState<"emi" | "flex">(credit ? "emi" : "flex");
   const [sourceId, setSource] = useState("");
   const [chosenMethod, setMethod] = useState("");
@@ -172,11 +174,11 @@ export default function LoanForm({ investments = false, direction, loan, close }
         </div>}
       </>}
       <div className="grid gap-3 sm:grid-cols-2">
-        <TextField required label={savings ? (payout ? "Payout date" : "Deposit date") : loan ? "Payment date" : "Disbursement date"} type="date" max={today()}
-          min={payout && !variable ? loan?.maturityDate : loan?.payments.at(-1)?.paidOn ?? loan?.startDate} value={date} onChange={e => setDate(e.target.value)} />
-        {!loan && kind === "FD" && <TextField required label="Maturity date" name="maturity" type="date"
+        <DateField required label={savings ? (payout ? "Payout date" : "Deposit date") : loan ? "Payment date" : "Disbursement date"} type="date" max={today()}
+          min={payout && !variable ? loan?.maturityDate : loan?.payments.at(-1)?.paidOn ?? loan?.startDate} value={date} onChange={next => setDate(next)} />
+        {!loan && kind === "FD" && <DateField required label="Maturity date" name="maturity" type="date"
           min={date && new Date(Date.parse(date) + 86400000).toISOString().slice(0, 10)} />}
-        {!savings && !loan && plan === "emi" && <TextField required name="firstDue" label="First EMI date" type="date"
+        {!savings && !loan && plan === "emi" && <DateField required name="firstDue" label="First EMI date" type="date"
           min={date && new Date(Date.parse(date) + 86400000).toISOString().slice(0, 10)} />}
       </div>
       {maturity && <p className="text-xs text-muted">Matures {displayDate(maturity)} · First payment included in the term.</p>}

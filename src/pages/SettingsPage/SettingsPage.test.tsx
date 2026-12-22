@@ -6,15 +6,15 @@ import { settingsSections } from "@/app/settingsSections";
 import { renderWithProviders } from "@/test/renderWithProviders";
 
 describe("SettingsPage", () => {
-  it("redirects /settings to the first sub-page (Appearance)", () => {
+  it("redirects /settings to the first sub-page (Appearance)", async () => {
     renderWithProviders(<App />, { route: "/settings" });
     expect(screen.getByRole("heading", { level: 1, name: "Settings" })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { level: 2, name: "Appearance" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 2, name: "Appearance" })).toBeInTheDocument();
   });
 
-  it("redirects unknown sub-pages to Appearance", () => {
+  it("redirects unknown sub-pages to Appearance", async () => {
     renderWithProviders(<App />, { route: "/settings/does-not-exist" });
-    expect(screen.getByRole("heading", { level: 2, name: "Appearance" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 2, name: "Appearance" })).toBeInTheDocument();
   });
 
   it("lists every sub-page in its own navigation and marks the current one", () => {
@@ -35,14 +35,14 @@ describe("SettingsPage", () => {
   it("changes the colour theme end to end and keeps it across a remount", async () => {
     const user = userEvent.setup();
     const view = renderWithProviders(<App />, { route: "/settings/appearance" });
-    await user.click(screen.getByRole("radio", { name: "Violet" }));
+    await user.click(await screen.findByRole("radio", { name: "Violet" }));
     expect(document.documentElement.dataset.accent).toBe("violet");
     view.unmount();
 
     // A fresh page load reads the saved choice back from localStorage.
     delete document.documentElement.dataset.accent;
     renderWithProviders(<App />, { route: "/settings/appearance" });
-    expect(screen.getByRole("radio", { name: "Violet" })).toBeChecked();
+    expect(await screen.findByRole("radio", { name: "Violet" })).toBeChecked();
     expect(document.documentElement.dataset.accent).toBe("violet");
   });
 });

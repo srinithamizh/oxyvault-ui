@@ -123,7 +123,7 @@ describe("ReportsPage", () => {
     expect(apply).toBeDisabled();
     fireEvent.change(screen.getByLabelText("To date"), { target: { value: "2026-12-18" } });
     await user.click(apply);
-    expect(screen.getByText("18 Dec 2026")).toBeVisible();
+    expect(within(screen.getByText("Report period")).getByText("18 Dec 2026")).toBeVisible();
     expect(getTransactions).toHaveBeenLastCalledWith({
       page: 0, size: 25, sourceId: "s-1", categoryId: "category-expense", paymentId: "m-1", type: "EXPENSE",
       from: new Date(2026, 11, 18).toISOString(),
@@ -133,6 +133,31 @@ describe("ReportsPage", () => {
     expect(screen.getByRole("radio", { name: "All" })).toBeChecked();
     expect(screen.getByLabelText("To date")).toHaveValue("");
     expect(await screen.findByText("All dates · 1 Oct 2026 – 21 Oct 2026")).toBeVisible();
+  });
+
+  it.each([
+    ["TRANSFER_OUT", "report-expense"],
+    ["TRANSFER_IN", "report-income"],
+  ] as const)("styles %s amounts and arrows by direction", async (direction, color) => {
+    vi.mocked(getTransactions).mockResolvedValue({ ...page(), content: [{
+      ...row, description: "Account transfer", categoryId: "", paymentId: "",
+      transfer: { id: "transfer-1", direction, account: "Cash" },
+    }] });
+    renderReports();
+    const entry = await screen.findByRole("region", { name: "Account transfer" });
+    expect(within(entry).getByRole("strong")).toHaveClass(color);
+  });
+
+  it("returns to the last available page when another device removes the final row", async () => {
+    const user = userEvent.setup();
+    vi.mocked(getTransactions).mockResolvedValueOnce(page()).mockResolvedValueOnce({
+      ...page(1), content: [], page: { number: 1, size: 25, totalElements: 25, totalPages: 1 },
+    });
+    renderReports();
+    await screen.findByText("Lunch");
+    await user.click(screen.getByRole("button", { name: "Next" }));
+    await waitFor(() => expect(getTransactions).toHaveBeenLastCalledWith(expect.objectContaining({ page: 0 })));
+    expect(await screen.findByText("Lunch")).toBeVisible();
   });
 
   it("links the details icon to the related record", async () => {
@@ -355,6 +380,26 @@ describe("ReportsPage", () => {
     await user.click(within(dialog).getByRole("button", { name: "Save transaction" }));
     await waitFor(() => expect(createTransaction).toHaveBeenCalledTimes(1));
     expect(vi.mocked(createTransaction).mock.calls[0]?.[0].amount).toBe(248820.01);
+  });
+
+  it("checks the extra expense in paise when editing a previously paid transaction", async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<ReportsPage />, {
+      route: "/reports", initialCategories: categories,
+      initialSources: testSources.map(s => s.id === row.sourceId ? { ...s, balance: 0.01 } : s),
+    });
+    await user.click(await screen.findByRole("button", { name: "Edit Lunch" }));
+    const dialog = within(screen.getByRole("dialog", { name: "Edit transaction" }));
+    const amount = dialog.getByRole("textbox", { name: "Amount (₹)" });
+    expect(dialog.queryByRole("alert")).toBeNull();
+    fireEvent.change(amount, { target: { value: "250.52" } });
+    await user.click(dialog.getByRole("button", { name: "Save changes" }));
+    expect(dialog.getByRole("alert")).toHaveTextContent("negative balance");
+    expect(updateTransaction).not.toHaveBeenCalled();
+    fireEvent.change(amount, { target: { value: "250.51" } });
+    await user.click(dialog.getByRole("button", { name: "Save changes" }));
+    await waitFor(() => expect(updateTransaction).toHaveBeenCalledWith(row.id,
+      expect.objectContaining({ amount: 250.51 })));
   });
 
   it("edits a transaction and submits the updated fields", async () => {

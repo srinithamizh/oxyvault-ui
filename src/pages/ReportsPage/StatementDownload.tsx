@@ -77,7 +77,7 @@ export default function StatementDownload({ filters, period, count }: {
           <Button disabled={busy} icon={FiFileText} onClick={() => void download("pdf")}>Download PDF</Button>
           <Button disabled={busy} variant="secondary" icon={FiGrid} onClick={() => void download("csv")}>Download CSV</Button>
         </div>
-        <p className="text-xs text-muted">The PDF includes totals and a dated statement. The CSV uses the import template and includes transaction dates without times.</p>
+        <p className="text-xs text-muted">The PDF includes totals and a dated statement. The CSV uses the import template and includes transaction dates without times. Transfers appear as debits and credits and are skipped on import.</p>
         {count > 100 && <Button variant="secondary" icon={FiArchive} disabled={busy}
           onClick={() => void download("zip")}>CSV files for import (100 rows each)</Button>}
         {busy && <p role="status">Preparing your statement…</p>}

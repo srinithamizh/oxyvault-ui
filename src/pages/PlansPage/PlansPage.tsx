@@ -1,3 +1,4 @@
+import DateField from "@/components/DateTimePicker/DateField";
 import PlanStatus from "./PlanStatus";
 import { itemHistory } from "./itemHistory";
 import PlanActions from "./PlanActions";
@@ -383,7 +384,7 @@ function PlanDialog({ mode, plan, onClose, onCreated }: DialogProps) {
             max={total || undefined} value={advance} placeholder="0.00" onChange={e => setAdvance(e.target.value)} />
         </div>
         {remaining > 0 && <>
-          <TextField label="Due date (optional)" type="date" value={dueDate} onChange={e => setDueDate(e.target.value)} />
+          <DateField label="Due date (optional)" type="date" value={dueDate} onChange={next => setDueDate(next)} />
           <p className="text-sm text-muted">{money.format(remaining)} outstanding. The due date won’t post a transaction. Select Add payment when {income ? "received" : "paid"}.</p>
         </>}
       </>}

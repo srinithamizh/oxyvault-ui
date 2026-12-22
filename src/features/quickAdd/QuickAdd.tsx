@@ -1,3 +1,4 @@
+import { TransferForm } from "@/pages/Money/Transfers";
 import Favorites, { type Favorite } from "./Favorites";
 import { useRef, useState, type RefObject } from "react";
 import { Link } from "react-router";
@@ -44,6 +45,7 @@ function Chat({ close, aliases }: { close: () => void; aliases: RefObject<Map<st
   const failed = [accounts.error, payments.error, groups.error].includes("load");
   const [tab, setTab] = useState<"chat" | "favorites">("chat");
   const [editing, setEditing] = useState<Favorite | "new">();
+  const [transfer, setTransfer] = useState(false);
   const [message, setMessage] = useState("");
   const [draft, setDraft] = useState<Draft>();
   const [shortcut, setShortcut] = useState("");
@@ -119,6 +121,7 @@ function Chat({ close, aliases }: { close: () => void; aliases: RefObject<Map<st
     });
   }
 
+  if (transfer) return <TransferForm close={close} message={message} />;
   return <Modal placement="quick" title="Quick Add" onClose={() => { if (!save.isPending && !favorite.isPending) close(); }}>
     {save.isSuccess ? <div className="space-y-4 text-sm" role="status">
       <div className="flex items-center gap-2 text-success-text"><FiCheckCircle size={20} />
@@ -157,6 +160,7 @@ function Chat({ close, aliases }: { close: () => void; aliases: RefObject<Map<st
         </div>
         <form className="flex items-end gap-2" onSubmit={event => {
           event.preventDefault();
+          if (/^\s*transfer\b/i.test(message)) return setTransfer(true);
           if (message.trim() && !loading && !failed)
             setDraft(parseMessage(message, accounts.sources, payments.methods, groups.categories, aliases.current));
         }}>

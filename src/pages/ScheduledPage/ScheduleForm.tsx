@@ -1,3 +1,4 @@
+import DateField from "@/components/DateTimePicker/DateField";
 import { useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Button from "@/components/Button/Button";
@@ -116,8 +117,8 @@ export default function ScheduleForm({ close, schedule }: { close: () => void; s
         </>}
         {payment.controls}
         <div className="grid grid-cols-1 min-[400px]:grid-cols-2 gap-3 border-t border-border pt-4">
-          <TextField label={schedule ? "Next date" : "Start date"} type="date" min={payout && !usesReceipt(loan?.kind) && loan?.maturityDate && loan.maturityDate > today() ? loan.maturityDate : today()}
-            required value={start} onChange={e => setStart(e.target.value)} />
+          <DateField label={schedule ? "Next date" : "Start date"} type="date" min={payout && !usesReceipt(loan?.kind) && loan?.maturityDate && loan.maturityDate > today() ? loan.maturityDate : today()}
+            required value={start} onChange={next => setStart(next)} />
           <TextField label="Time" name="time" type="time" defaultValue={plan?.localTime?.slice(0, 5)} required />
         </div>
         {!automatic && frequency === "WEEKLY" && <fieldset><legend className="mb-2 text-xs font-semibold text-muted">Repeat on</legend>
@@ -125,7 +126,7 @@ export default function ScheduleForm({ close, schedule }: { close: () => void; s
             aria-pressed={!!(weekdays & (1 << i))} onClick={() => setWeekdays(weekdays ^ (1 << i))}
             className="rounded-lg border border-border px-2 py-2 text-sm aria-pressed:bg-accent aria-pressed:text-white">{day}</button>)}</div>
         </fieldset>}
-        {!automatic && frequency !== "ONCE" && <TextField defaultValue={plan?.endDate ?? ""} label="End date (optional)" name="end" type="date" min={start} />}
+        {!automatic && frequency !== "ONCE" && <DateField defaultValue={plan?.endDate ?? ""} label="End date (optional)" name="end" type="date" min={start} />}
       </div>
       {save.isError && <p role="alert" className="text-danger">{failureText(save.error)}</p>}
       <div className="modal-actions">

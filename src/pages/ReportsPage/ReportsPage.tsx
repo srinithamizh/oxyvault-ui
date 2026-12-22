@@ -33,6 +33,8 @@ import { currentMonth, dayBoundary } from "./reportDates";
 import ReportFilters, { type Filters } from "./ReportFilters";
 
 const PAGE_SIZE = 25;
+const balanceFormatter = new Intl.NumberFormat(undefined, { style: "currency", currency: "INR" });
+const paise = (amount: number) => Math.round(amount * 100);
 
 interface TransactionDraft {
   description: string;
@@ -96,7 +98,7 @@ export default function ReportsPage() {
   const queryKey = ["transactions", user?.id, pageNumber, PAGE_SIZE, filters, Intl.DateTimeFormat().resolvedOptions().timeZone] as const;
   const sourcesQueryKey = queryKeys.sources(user?.id ?? "anonymous");
   const invalidateTransactionData = () => Promise.all([
-    queryClient.invalidateQueries({ queryKey: ["transactions"] }),
+    queryClient.invalidateQueries({ queryKey: ["transactions", user?.id] }),
     queryClient.invalidateQueries({ queryKey: sourcesQueryKey }),
   ]);
   const transactionsQuery = useQuery({
@@ -123,6 +125,10 @@ export default function ReportsPage() {
 
   const report = transactionsQuery.data;
   const page = report?.page;
+  // A deletion or a change on another device can remove the current page.
+  if (page && page.number === pageNumber && pageNumber > Math.max(0, page.totalPages - 1)) {
+    setPageNumber(Math.max(0, page.totalPages - 1));
+  }
   const formatDay = (value: string) => new Date(value).toLocaleDateString("en-IN", {
     day: "numeric", month: "short", year: "numeric",
   });
@@ -145,11 +151,20 @@ export default function ReportsPage() {
   const cash = selectedSource?.type === "cash";
   const paymentId = cash ? methods.find(m => m.name.trim().toLowerCase() === "cash")?.id : draft.paymentId;
   const transactionAmount = Number(draft.amount);
-  const exceedsSourceBalance =
-    draft.type === "expense" &&
-    selectedSource !== undefined &&
-    Number.isFinite(transactionAmount) &&
-    transactionAmount > selectedSource.balance;
+  // The current balance already includes the saved entry. Reverse it before applying the draft.
+  const originalSource = editingTransaction && sources.find(source => source.id === editingTransaction.sourceId);
+  const originalType = editingTransaction && categories.find(c => c.id === editingTransaction.categoryId)?.type;
+  const reversal = editingTransaction && originalType
+    ? paise(editingTransaction.amount) * (originalType === "expense" ? 1 : -1) : 0;
+  const sameAccount = originalSource && originalSource.id === selectedSource?.id;
+  const change = paise(transactionAmount) * (draft.type === "expense" ? -1 : 1);
+  const insufficient = selectedSource && transactionAmount > 0 && Number.isFinite(transactionAmount) && (
+    paise(selectedSource.balance) + change + (sameAccount ? reversal : 0) < 0 ||
+    (originalSource && !sameAccount && paise(originalSource.balance) + reversal < 0)
+  );
+  const amountError = insufficient
+    ? t(editingTransaction ? "reports.form.editExceedsBalance" : "reports.form.amountExceedsBalance")
+    : undefined;
 
   const setField = <K extends keyof TransactionDraft>(field: K, value: TransactionDraft[K]) => {
     setDraft((current) => ({ ...current, [field]: value }));
@@ -171,10 +186,7 @@ export default function ReportsPage() {
       setFormError(t("reports.form.validation"));
       return;
     }
-    if (draft.type === "expense" && selectedSource && amount > selectedSource.balance) {
-      setFormError(t("reports.form.amountExceedsBalance"));
-      return;
-    }
+    if (amountError) return;
 
     const input: TransactionInput = {
       description: draft.description.trim(),
@@ -423,7 +435,7 @@ export default function ReportsPage() {
                 {selectedSource && (
                   <p className="text-xs text-muted" role="status">
                     {t("reports.form.sourceBalance", {
-                      amount: new Intl.NumberFormat(undefined, { style: "currency", currency: "INR" }).format(selectedSource.balance),
+                      amount: balanceFormatter.format(selectedSource.balance),
                     })}
                   </p>
                 )}
@@ -435,7 +447,7 @@ export default function ReportsPage() {
                 value={draft.amount}
                 placeholder="0.00"
                 required
-                error={exceedsSourceBalance ? t("reports.form.amountExceedsBalance") : undefined}
+                error={amountError}
                 onChange={(event) => setField("amount", event.target.value)}
                 onBlur={(event) => setField("amount", formatAmountField(event.target.value))}
               />

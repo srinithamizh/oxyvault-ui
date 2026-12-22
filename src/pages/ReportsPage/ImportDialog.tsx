@@ -39,9 +39,12 @@ export default function ImportDialog({ close, saved }: { close: () => void; save
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
+  const importable = fields.filter(row => !/^Transfer (In|Out)$/i.test(row[1]?.trim()));
+  const skipped = fields.length - importable.length;
+
   function review() {
     try {
-      return { ...prepareRows(fields, sources, categories, methods, selections), problem: "" };
+      return { ...prepareRows(importable, sources, categories, methods, selections), problem: "" };
     } catch (err) {
       return { rows: [], matches: [], problem: err instanceof ImportError ? err.message : "Check the transaction file." };
     }
@@ -91,6 +94,7 @@ export default function ImportDialog({ close, saved }: { close: () => void; save
       </div>
       <input aria-label="Transaction file" className="w-full min-w-0 rounded-xl border border-dashed border-border p-3 file:mr-3 file:cursor-pointer file:font-semibold file:text-accent-dark"
         type="file" accept=".csv,.xlsx" disabled={busy} onChange={e => void select(e.target.files?.[0])} />
+      {skipped > 0 && <p role="status">Skipped {skipped} transfer rows. Record account movements in Transfers.</p>}
       {loading && <p role="status">Loading categories…</p>}
       {categoryError === "load" && <p role="alert">Could not load categories.
         <Button variant="ghost" onClick={() => void reloadCategories()}>Try again</Button>

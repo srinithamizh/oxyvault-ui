@@ -7,10 +7,14 @@ const clean = (value: string) => value.replace(/[\p{Cc}\u202a-\u202e\u2066-\u206
 export function statementTable(rows: StatementRow[]) {
   const summary = totals(rows);
   let balance = 0n;
+  let debits = 0n;
+  let credits = 0n;
   const body = rows.map(row => {
-    const debit = row.type === "EXPENSE";
+    const debit = row.type === "EXPENSE" || row.type === "TRANSFER_OUT";
     const amount = BigInt(row.amount.replace(".", ""));
-    balance += debit ? -amount : amount;
+    if (debit) debits += amount;
+    else credits += amount;
+    balance = credits - debits;
     const source = clean(row.source);
     const method = clean(row.payment).trim();
     const payment = method && source.trim().toLowerCase() !== method.toLowerCase()
@@ -20,6 +24,6 @@ export function statementTable(rows: StatementRow[]) {
       debit ? amount.toString() : "", debit ? "" : amount.toString(), balance.toString(),
     ];
   });
-  body.push(["Total", "", "", "", summary.EXPENSE.toString(), summary.INCOME.toString(), balance.toString()]);
+  body.push(["Total", "", "", "", debits.toString(), credits.toString(), balance.toString()]);
   return { body, summary, balance };
 }

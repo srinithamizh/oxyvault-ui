@@ -6,7 +6,7 @@ import { header } from "./spreadsheet";
 
 export interface StatementRow {
   date: string;
-  type: "INCOME" | "EXPENSE";
+  type: "INCOME" | "EXPENSE" | "TRANSFER_IN" | "TRANSFER_OUT";
   description: string;
   amount: string;
   category: string;
@@ -50,7 +50,9 @@ export async function loadStatement(filters: Filters, signal: AbortSignal) {
 
 export function totals(rows: StatementRow[]) {
   const result = { INCOME: 0n, EXPENSE: 0n };
-  for (const row of rows) result[row.type] += BigInt(row.amount.replace(".", ""));
+  for (const row of rows) {
+    if (row.type === "INCOME" || row.type === "EXPENSE") result[row.type] += BigInt(row.amount.replace(".", ""));
+  }
   return result;
 }
 
@@ -66,7 +68,7 @@ function spreadsheetText(value: string) {
 
 export function statementCsv(rows: StatementRow[]) {
   return "\uFEFF" + Papa.unparse([header, ...rows.map(row => [
-    localDay(row.date), row.type === "INCOME" ? "Income" : "Expense",
+    localDay(row.date), { INCOME: "Income", EXPENSE: "Expense", TRANSFER_IN: "Transfer In", TRANSFER_OUT: "Transfer Out" }[row.type],
     spreadsheetText(row.description), row.amount, spreadsheetText(row.source),
     spreadsheetText(row.category), spreadsheetText(row.payment),
   ])], { escapeFormulae: true, newline: "\r\n" });

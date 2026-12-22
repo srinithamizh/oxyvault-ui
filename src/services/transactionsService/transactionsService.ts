@@ -2,6 +2,7 @@ import { dayBoundary, localDay } from "@/pages/ReportsPage/reportDates";
 import { apiRequest } from "@/services/apiClient/apiClient";
 
 export interface Transaction {
+  transfer?: { id: string; direction: "TRANSFER_IN" | "TRANSFER_OUT"; account: string };
   loanId?: string;
   investmentKind?: string;
   loanInterest?: number;
@@ -68,6 +69,12 @@ function isNonnegativeInteger(value: unknown): value is number {
 }
 
 function parseTransaction(value: unknown): Transaction {
+  const move = isRecord(value) ? value.transfer : undefined;
+  let transfer: Transaction["transfer"];
+  if (isRecord(move) && typeof move.id === "string" && typeof move.account === "string" &&
+      (move.direction === "TRANSFER_IN" || move.direction === "TRANSFER_OUT")) {
+    transfer = { id: move.id, account: move.account, direction: move.direction };
+  }
   if (
     !isRecord(value) ||
     typeof value.id !== "string" ||
@@ -75,8 +82,8 @@ function parseTransaction(value: unknown): Transaction {
     typeof value.amount !== "number" ||
     !Number.isFinite(value.amount) ||
     typeof value.sourceId !== "string" ||
-    typeof value.paymentId !== "string" ||
-    typeof value.categoryId !== "string" ||
+    (!transfer && typeof value.paymentId !== "string") ||
+    (!transfer && typeof value.categoryId !== "string") ||
     typeof value.currency !== "string" ||
     typeof value.createdAt !== "string" ||
     typeof value.updatedAt !== "string" ||
@@ -86,6 +93,7 @@ function parseTransaction(value: unknown): Transaction {
   }
 
   return {
+    ...(transfer && { transfer }),
     id: value.id,
     description: value.description,
     amount: value.amount,
@@ -93,8 +101,8 @@ function parseTransaction(value: unknown): Transaction {
     ...(typeof value.investmentKind === "string" ? { investmentKind: value.investmentKind } : {}),
     ...(typeof value.loanId === "string" ? { loanId: value.loanId } : {}),
     ...(typeof value.loanInterest === "number" ? { loanInterest: value.loanInterest } : {}),
-    paymentId: value.paymentId,
-    categoryId: value.categoryId,
+    paymentId: typeof value.paymentId === "string" ? value.paymentId : "",
+    categoryId: typeof value.categoryId === "string" ? value.categoryId : "",
     currency: value.currency,
     additionalInfo: value.additionalInfo as string | null | undefined,
     createdAt: value.createdAt,

@@ -85,3 +85,16 @@ it("carries the filtered balance through a debit, recovery and final total witho
   expect(balance).toBe(4n);
   expect(body[3]).toEqual(["Total", "", "", "", "1235", "1239", "4"]);
 });
+
+it("includes both transfer legs in statement columns without inflating income or expense", async () => {
+  const { statementTable } = await import("./statementTable");
+  const outgoing = { ...expense, type: "TRANSFER_OUT" as const, category: "Transfer", payment: "" };
+  const incoming = { ...outgoing, type: "TRANSFER_IN" as const, source: "Bank" };
+  const report = statementTable([outgoing, incoming]);
+  expect(report.summary).toEqual({ INCOME: 0n, EXPENSE: 0n });
+  expect(report.body[2].slice(4)).toEqual(["1235", "1235", "0"]);
+  expect(statementTable([outgoing]).balance).toBe(-1235n);
+  expect(statementTable([incoming]).balance).toBe(1235n);
+  expect(statementCsv([outgoing, incoming])).toContain("Transfer Out");
+  expect(statementCsv([incoming])).toContain("Transfer In");
+});

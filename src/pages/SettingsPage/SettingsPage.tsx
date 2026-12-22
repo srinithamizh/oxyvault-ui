@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { useTranslation } from "react-i18next";
 import { Outlet } from "react-router";
 import PageHeader from "@/components/PageHeader/PageHeader";
@@ -13,7 +14,9 @@ export default function SettingsPage() {
       <div className="grid grid-cols-[210px_1fr] items-start gap-4 max-[800px]:grid-cols-1">
         <SettingsNav />
         <div className="flex min-w-0 flex-col gap-[15px]">
-          <Outlet />
+          <Suspense fallback={<p role="status">{t("common.loading")}</p>}>
+            <Outlet />
+          </Suspense>
         </div>
       </div>
     </div>

@@ -25,6 +25,8 @@ export const testUser: AuthUser = {
 };
 
 interface RenderOptions {
+  /** Full routing tests can use the providers mounted by AppShell. */
+  useShellProviders?: boolean;
   route?: string;
   /** Signed-in user for the test. Pass `null` to start signed out. Defaults to `testUser`. */
   user?: AuthUser | null;
@@ -40,6 +42,7 @@ export function renderWithProviders(
   ui: ReactElement,
   {
     route = "/",
+    useShellProviders = false,
     user = testUser,
     initialCategories = [],
     initialSources = testSources,
@@ -48,8 +51,7 @@ export function renderWithProviders(
 ) {
   const queryClient = createQueryClient();
   const shouldLoadSharedData = route === "/" || route === "/dashboard" || route === "/reports";
-const content =
-  user === null ? (
+  const content = user === null || useShellProviders ? (
     ui
   ) : (
     <SourcesProvider initialSources={initialSources ?? undefined} shouldLoad={shouldLoadSharedData}>
@@ -61,7 +63,7 @@ const content =
       </PaymentMethodsProvider>
     </SourcesProvider>
   );
-return render(
+  return render(
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>
         <AuthProvider initialUser={user}>

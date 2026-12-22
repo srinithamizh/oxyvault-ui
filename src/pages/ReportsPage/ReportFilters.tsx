@@ -1,9 +1,9 @@
+import DateField from "@/components/DateTimePicker/DateField";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import Button from "@/components/Button/Button";
 import DropdownSelect from "@/components/DropdownSelect/DropdownSelect";
 import SegmentedControl from "@/components/SegmentedControl/SegmentedControl";
-import TextField from "@/components/TextField/TextField";
 import { useSources } from "@/hooks/useSources/useSources";
 import { usePaymentMethods } from "@/hooks/usePaymentMethods/usePaymentMethods";
 import { useTransactionCategories } from "@/hooks/useTransactionCategories/useTransactionCategories";
@@ -49,11 +49,11 @@ export default function ReportFilters({ initial, onApply }: { initial: Filters; 
       {select("categoryId", t("reports.columns.category"), available)}
       {select("sourceId", t("reports.columns.source"), sources)}
       {select("paymentId", t("reports.columns.payment"), methods)}
-      <TextField label={t("reports.filters.from")} type="date" value={draft.from ?? ""}
-        onChange={e => setDraft({ ...draft, from: e.target.value })} />
-      <TextField label={t("reports.filters.to")} type="date" value={draft.to ?? ""}
+      <DateField label={t("reports.filters.from")} type="date" value={draft.from ?? ""}
+        onChange={next => setDraft({ ...draft, from: next })} />
+      <DateField label={t("reports.filters.to")} type="date" value={draft.to ?? ""}
         error={invalid ? t("reports.filters.invalid") : undefined}
-        onChange={e => setDraft({ ...draft, to: e.target.value })} />
+        onChange={next => setDraft({ ...draft, to: next })} />
     </div>
     <div className="mt-5 flex flex-wrap justify-end gap-2">
       <Button variant="ghost" onClick={() => { setDraft({}); onApply({}); }}>{t("reports.filters.clear")}</Button>
