@@ -114,8 +114,8 @@ export default function DashboardPage() {
     <PageHeader title={t("nav.dashboard")} subtitle={new Date().toLocaleDateString("en-IN", { month: "long", year: "numeric" })} />
     {query.isPending && <Card role="status">{t("common.loading")}</Card>}
     {query.isError && <Card role="alert">Couldn’t refresh the dashboard. <button className="text-accent-dark underline" onClick={() => void query.refetch()}>Retry</button></Card>}
+    <Spending summary={query.data?.summary} />
     {query.data && <Charts data={query.data} />}
-    <Spending />
     <Accounts />
     {query.data && <Recent entries={query.data.recent} />}
   </div>;

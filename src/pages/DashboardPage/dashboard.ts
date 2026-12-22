@@ -6,7 +6,20 @@ export interface Day {
   expense: number;
 }
 
+export interface Summary {
+  income: number;
+  expense: number;
+  saved: number;
+  savingsRate: number | null;
+  previousThrough: string;
+  goal?: { name: string; percent: number } | null;
+  maturity?: { name: string; date: string } | null;
+  previousIncome: number;
+  previousExpense: number;
+}
+
 export interface Dashboard {
+  summary?: Summary;
   days: Day[];
   categories: { id: string; name: string; amount: number }[];
   recent: {
