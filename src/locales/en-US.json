@@ -183,6 +183,15 @@
     "toggleTheme": "Toggle theme",
     "notifications": "Notifications"
   },
+  "profile": {
+    "subtitle": "Your sign-in details and account access.",
+    "details": "Account details",
+    "name": "Full name",
+    "username": "Username",
+    "email": "Email address",
+    "role": "Account role",
+    "id": "User ID"
+  },
   "profileMenu": {
     "trigger": "Account menu",
     "menu": "Account",

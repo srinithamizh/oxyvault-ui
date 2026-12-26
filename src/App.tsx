@@ -1,10 +1,11 @@
+import ProfilePage from "@/pages/ProfilePage/ProfilePage";
 import Transfers from "@/pages/Money/Transfers";
 import Budgets from "@/pages/Money/Budgets";
 import DashboardPage from "@/pages/DashboardPage/DashboardPage";
 import { UserRole } from "@/types/user";
 import { lazy, type ReactElement } from "react";
 import { Navigate, Route, Routes } from "react-router";
-import { pageRoutes, SETTINGS_PATH } from "@/app/navigation";
+import { pageRoutes, PROFILE_PATH, SETTINGS_PATH } from "@/app/navigation";
 import { DEFAULT_SETTINGS_SECTION, settingsSections } from "@/app/settingsSections";
 import GuestOnly from "@/features/auth/GuestOnly/GuestOnly";
 import RequireRole from "@/features/auth/RequireRole/RequireRole";
@@ -34,6 +35,7 @@ const InvestmentsPage = lazy(() => import("@/pages/LendingPage/LendingPage").the
 const DEFAULT_SETTINGS_PATH = `${SETTINGS_PATH}/${DEFAULT_SETTINGS_SECTION}`;
 
 const pages: Record<string, ReactElement> = {
+  [PROFILE_PATH]: <ProfilePage />,
   "/dashboard": <DashboardPage />,
   "/reports": <ReportsPage />,
   "/scheduled": <ScheduledPage />,

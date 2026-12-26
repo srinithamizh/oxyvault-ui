@@ -140,6 +140,10 @@ describe("App routing", () => {
     await user.click(screen.getByRole("menuitem", { name: "Profile" }));
 
     expect(screen.getByRole("heading", { level: 1, name: "Profile" })).toBeInTheDocument();
+    const account = within(screen.getByRole("main"));
+    for (const value of [testUser.name, testUser.username, testUser.email, "Administrator", testUser.id]) {
+      expect(account.getByText(value)).toBeVisible();
+    }
   });
 
   it("reaches Settings from the profile menu", async () => {
