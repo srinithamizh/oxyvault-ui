@@ -233,3 +233,76 @@ it("refreshes profile, appearance, admin lists and audit on account-only changes
     client.clear();
   }
 });
+
+it("reads visible account data directly when both sync channels fail and stops after recovery", async () => {
+  vi.useFakeTimers();
+  const client = createQueryClient();
+  const read = vi.fn(async () => ["new source"]);
+  const other = vi.fn(async () => []);
+  const view = new QueryObserver(client, {
+    queryKey: ["sources", "alice"], queryFn: read, initialData: ["old source"], initialDataUpdatedAt: 1, staleTime: Infinity,
+  });
+  const detach = view.subscribe(() => {});
+  const detachOther = new QueryObserver(client, {
+    queryKey: ["sources", "bob"], queryFn: other, initialData: [], staleTime: Infinity,
+  }).subscribe(() => {});
+  vi.mocked(openAccountSocket).mockRejectedValue(new Error("Socket blocked"));
+  vi.mocked(apiRequest).mockRejectedValue(new Error("Feed unavailable"));
+  const stop = watchAccount(client, "alice");
+  try {
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(view.getCurrentResult().data).toEqual(["new source"]);
+    expect(read).toHaveBeenCalledTimes(1);
+    window.dispatchEvent(new Event("focus"));
+    await vi.advanceTimersByTimeAsync(100);
+    expect(read).toHaveBeenCalledTimes(2);
+    await vi.advanceTimersByTimeAsync(42_000);
+    expect(read).toHaveBeenCalledTimes(3);
+    expect(other).not.toHaveBeenCalled();
+    vi.mocked(apiRequest).mockResolvedValue({ revision: "0" });
+    vi.mocked(openAccountSocket).mockImplementation(async (_signal, apply) => {
+      await apply("0");
+      return new Promise(() => {});
+    });
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(read).toHaveBeenCalledTimes(3);
+  } finally {
+    stop();
+    detach();
+    detachOther();
+    client.clear();
+    vi.useRealTimers();
+  }
+});
+
+it("releases hidden and idle connections and resumes once on interaction", async () => {
+  vi.useFakeTimers();
+  const hidden = vi.spyOn(document, "hidden", "get").mockReturnValue(false);
+  const client = createQueryClient();
+  vi.mocked(openAccountSocket).mockImplementation(() => new Promise(() => {}));
+  vi.mocked(apiRequest).mockResolvedValue({ revision: "0" });
+  const stop = watchAccount(client, "alice");
+  try {
+    await vi.advanceTimersByTimeAsync(1);
+    hidden.mockReturnValue(true);
+    document.dispatchEvent(new Event("visibilitychange"));
+    expect(vi.mocked(openAccountSocket).mock.calls[0][0].aborted).toBe(true);
+    await vi.advanceTimersByTimeAsync(90_000);
+    expect(apiRequest).not.toHaveBeenCalled();
+    hidden.mockReturnValue(false);
+    document.dispatchEvent(new Event("visibilitychange"));
+    await vi.advanceTimersByTimeAsync(301_000);
+    expect(vi.mocked(openAccountSocket).mock.calls[1][0].aborted).toBe(true);
+    const reads = vi.mocked(apiRequest).mock.calls.length;
+    await vi.advanceTimersByTimeAsync(120_000);
+    expect(apiRequest).toHaveBeenCalledTimes(reads);
+    window.dispatchEvent(new Event("keydown"));
+    window.dispatchEvent(new Event("pointerdown"));
+    expect(openAccountSocket).toHaveBeenCalledTimes(3);
+  } finally {
+    stop();
+    hidden.mockRestore();
+    vi.useRealTimers();
+    client.clear();
+  }
+});

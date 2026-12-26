@@ -32,7 +32,7 @@ export default function Spending({ summary }: { summary?: Summary }) {
   const budgets = useBudgets(month);
   const query = useQuery({
     queryKey: ["availability", user?.id, month, timeZone], meta: { requiresAuth: true },
-    enabled: !!user, refetchInterval: 60_000,
+    enabled: !!user,
     queryFn: ({ signal }) => apiRequest<Available>("/availability", { signal, auth: true, query: { timeZone } }),
   });
   const data = query.data;

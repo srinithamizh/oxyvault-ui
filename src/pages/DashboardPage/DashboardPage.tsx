@@ -108,7 +108,6 @@ export default function DashboardPage() {
     enabled: !!user,
     meta: { requiresAuth: true },
     refetchOnWindowFocus: true,
-    refetchInterval: 60_000,
   });
   return <div className="grid min-w-0 grid-cols-1 gap-5">
     <PageHeader title={t("nav.dashboard")} subtitle={new Date().toLocaleDateString("en-IN", { month: "long", year: "numeric" })} />
