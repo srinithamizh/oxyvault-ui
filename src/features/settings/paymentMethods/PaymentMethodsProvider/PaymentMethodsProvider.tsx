@@ -110,7 +110,7 @@ export default function PaymentMethodsProvider({
 
   const value: PaymentMethodsContextValue = {
     methods: methodsQuery.data ?? initialMethods ?? [],
-    loading: (user !== null && (isInitializing || methodsQuery.isFetching)) && initialMethods === undefined,
+    loading: (user !== null && (isInitializing || methodsQuery.isLoading)) && initialMethods === undefined,
     error,
     reloadMethods,
     addMethod,

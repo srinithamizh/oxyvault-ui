@@ -10,9 +10,9 @@ export const queryKeys = {
 };
 
 export function createQueryClient() {
-  return new QueryClient({
+  const client = new QueryClient({
     defaultOptions: {
-      // Discard inactive records on the next GC tick, including mutation inputs.
+      // Discard mutation inputs and unlisted queries as soon as they become inactive.
       mutations: { gcTime: 0 },
       queries: {
         gcTime: 0,
@@ -21,6 +21,14 @@ export function createQueryClient() {
       },
     },
   });
+
+  // Keep only user-scoped financial views in memory between route changes.
+  // Live revision events invalidate these immediately, even during the fresh window.
+  for (const key of ["dashboard", "availability", "budgets", "transactions", "plans",
+    "transfers", "savings-goals", "loans", "investments", "schedules", "favorites"]) {
+    client.setQueryDefaults([key], { staleTime: 30_000, gcTime: 120_000 });
+  }
+  return client;
 }
 
 export function clearSessionCache(client: QueryClient) {

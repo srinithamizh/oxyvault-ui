@@ -30,6 +30,8 @@ function Confirmation({ loan, type, close }: { loan: Loan; type: string; close: 
   const investment = !!loan.kind && loan.kind !== "DEBIT";
   const linked = useQuery({
     queryKey: ["schedules", user?.id, "delete", loan.id],
+    // Always check dependencies again when opening the deletion dialog.
+    staleTime: 0, gcTime: 0,
     queryFn: async () => (await overview()).active.filter(s => s.plan.loanId === loan.id),
     meta: { requiresAuth: true },
   });

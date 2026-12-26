@@ -17,11 +17,12 @@ export default function TextField({ label, error, endAdornment, className = "", 
         {label}
       </label>
       <div className="relative">
+        {/* Keep mobile fields at 16px to avoid focus zoom persisting after navigation. */}
         <input
           id={id}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? errorId : undefined}
-          className={`w-full rounded-[9px] border bg-surface px-3 py-3 text-sm text-fg ${
+          className={`w-full rounded-[9px] border bg-surface px-3 py-3 text-base min-[801px]:pointer-fine:text-sm text-fg ${
             error ? "border-danger" : "border-border"
           } ${endAdornment ? "pr-14" : ""} ${className}`.trim()}
           {...rest}

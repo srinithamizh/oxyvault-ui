@@ -1,10 +1,11 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
-import { QueryClientProvider, useMutation } from "@tanstack/react-query";
+import { QueryClientProvider, useMutation, useQuery } from "@tanstack/react-query";
 import GlobalLoader, { LOADER_DELAY_MS } from "./GlobalLoader";
 import { apiRequest } from "@/services/apiClient/apiClient";
 import { createQueryClient } from "@/data/queryClient";
 
 function LoaderProbe() {
+  const read = useQuery({ queryKey: ["dashboard", "alice"], queryFn: () => apiRequest("/dashboard"), enabled: false });
   const request = useMutation({ mutationFn: () => apiRequest("/anything") });
   const backgroundRequest = useMutation({
     mutationFn: () => apiRequest("/background"),
@@ -12,6 +13,7 @@ function LoaderProbe() {
   });
   return (
     <>
+      <button onClick={() => void read.refetch()}>Read dashboard</button>
       <button onClick={() => request.mutate()}>Start request</button>
       <button onClick={() => { request.mutate(); request.mutate(); }}>Start overlapping requests</button>
       <button onClick={() => backgroundRequest.mutate()}>Start background request</button>
@@ -54,6 +56,15 @@ const flushDelay = () => act(() => vi.advanceTimersByTimeAsync(LOADER_DELAY_MS +
 describe("GlobalLoader", () => {
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());
+
+  it("keeps navigation usable during a slow first read", async () => {
+    const backend = holdFetch();
+    renderLoader();
+    fireEvent.click(screen.getByRole("button", { name: "Read dashboard" }));
+    await flushDelay();
+    expect(screen.queryByTestId("global-loader")).not.toBeInTheDocument();
+    await act(async () => { await backend.respond(); });
+  });
 
   it("is hidden when nothing is loading", async () => {
     renderLoader();

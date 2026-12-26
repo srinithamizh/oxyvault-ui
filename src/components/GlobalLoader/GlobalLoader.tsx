@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useIsFetching, useIsMutating } from "@tanstack/react-query";
+import { useIsMutating } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import Spinner from "@/components/Spinner/Spinner";
 
@@ -31,13 +31,10 @@ function PendingOverlay() {
   );
 }
 
-/** A full-screen loader shown while the app waits on the backend. It also blocks double submits. */
+/** Page reads have inline loading states. Only foreground writes block navigation. */
 export default function GlobalLoader() {
-  const fetching = useIsFetching({
-    predicate: (query) => query.state.data === undefined && query.meta?.showGlobalLoader !== false,
-  });
   const mutating = useIsMutating({
     predicate: (mutation) => mutation.options.meta?.showGlobalLoader !== false,
   });
-  return fetching + mutating > 0 ? <PendingOverlay /> : null;
+  return mutating > 0 ? <PendingOverlay /> : null;
 }

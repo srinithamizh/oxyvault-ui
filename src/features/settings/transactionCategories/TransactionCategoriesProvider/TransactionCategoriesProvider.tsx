@@ -112,7 +112,7 @@ export default function TransactionCategoriesProvider({
 
   const value: TransactionCategoriesContextValue = {
     categories: categoriesQuery.data ?? initialCategories ?? [],
-    loading: (user !== null && (isInitializing || categoriesQuery.isFetching)) && initialCategories === undefined,
+    loading: (user !== null && (isInitializing || categoriesQuery.isLoading)) && initialCategories === undefined,
     error,
     reloadCategories,
     addCategory,

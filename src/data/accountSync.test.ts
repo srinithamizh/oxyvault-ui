@@ -18,7 +18,7 @@ it("applies remote changes to active balances and expires only this user's cache
   client.setQueryData(["transactions", "alice", 0], []);
   client.setQueryData(["auditLogs", "alice", "FINANCE", 0], []);
   client.setQueryData(["sources", "bob"], []);
-  // Simulate mounted views. Inactive queries are now collected immediately.
+  // Keep non-financial observers mounted during the sync.
   const detach = client.getQueryCache().getAll().map(({ queryKey }) =>
     new QueryObserver(client, { queryKey, enabled: false }).subscribe(() => {}));
   vi.mocked(apiRequest).mockResolvedValueOnce({ revision: "2" })
@@ -43,7 +43,7 @@ it("applies remote changes to active balances and expires only this user's cache
 it("resumes after a disconnect without refreshing unchanged balances", async () => {
   const client = createQueryClient();
   client.setQueryData(["sources", "alice"], []);
-  // Simulate mounted views. Inactive queries are now collected immediately.
+  // Keep non-financial observers mounted during the sync.
   const detach = client.getQueryCache().getAll().map(({ queryKey }) =>
     new QueryObserver(client, { queryKey, enabled: false }).subscribe(() => {}));
   vi.mocked(apiRequest).mockRejectedValueOnce(new Error("offline"))
@@ -67,7 +67,7 @@ it("updates the current role and clears admin data on remote demotion", async ()
   client.setQueryData(["appearance", "alice"], { mode: "light" });
   client.setQueryData(["dashboard", "alice"], 80);
   client.setQueryData(["auth", "currentUser"], { role: "admin" });
-  // Simulate mounted views. Inactive queries are now collected immediately.
+  // Keep non-financial observers mounted during the sync.
   const detach = client.getQueryCache().getAll().map(({ queryKey }) =>
     new QueryObserver(client, { queryKey, enabled: false }).subscribe(() => {}));
   vi.mocked(apiRequest).mockResolvedValueOnce({ revision: "0.1" })

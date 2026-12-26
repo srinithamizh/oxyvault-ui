@@ -143,7 +143,7 @@ export default function SourcesProvider({
   const value: SourcesContextValue = {
     allSources,
     sources: allSources.filter(source => source.type !== "loan"),
-    loading: (user !== null && (isInitializing || sourcesQuery.isFetching)) && initialSources === undefined,
+    loading: (user !== null && (isInitializing || sourcesQuery.isLoading)) && initialSources === undefined,
     error,
     reloadSources,
     addSource: add,

@@ -103,8 +103,14 @@ export default function ReportsPage() {
   ]);
   const transactionsQuery = useQuery({
     queryKey,
-    queryFn: () => getTransactions({ page: pageNumber, size: PAGE_SIZE, ...filters }),
-    staleTime: Infinity,
+    queryFn: async () => {
+      const result = await getTransactions({ page: pageNumber, size: PAGE_SIZE, ...filters });
+      // A removed page means even recently cached page counts are obsolete.
+      if (pageNumber > Math.max(0, result.page.totalPages - 1)) {
+        await queryClient.invalidateQueries({ queryKey: ["transactions", user?.id], refetchType: "none" });
+      }
+      return result;
+    },
     meta: { requiresAuth: true },
   });
   const createMutation = useMutation({
