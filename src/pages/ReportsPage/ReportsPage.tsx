@@ -18,7 +18,7 @@ import { usePaymentMethods } from "@/hooks/usePaymentMethods/usePaymentMethods";
 import { useSources } from "@/hooks/useSources/useSources";
 import { useTransactionCategories } from "@/hooks/useTransactionCategories/useTransactionCategories";
 import { useAuth } from "@/hooks/useAuth/useAuth";
-import { queryKeys } from "@/data/queryClient";
+import { expireInactiveFinances, queryKeys } from "@/data/queryClient";
 import {
   createTransaction,
   deleteTransaction,
@@ -97,10 +97,13 @@ export default function ReportsPage() {
   const count = [filters.type, filters.categoryId, filters.sourceId, filters.paymentId, filters.from || filters.to].filter(Boolean).length;
   const queryKey = ["transactions", user?.id, pageNumber, PAGE_SIZE, filters, Intl.DateTimeFormat().resolvedOptions().timeZone] as const;
   const sourcesQueryKey = queryKeys.sources(user?.id ?? "anonymous");
-  const invalidateTransactionData = () => Promise.all([
-    queryClient.invalidateQueries({ queryKey: ["transactions", user?.id] }),
-    queryClient.invalidateQueries({ queryKey: sourcesQueryKey }),
-  ]);
+  const invalidateTransactionData = () => {
+    if (user) expireInactiveFinances(queryClient, user.id);
+    return Promise.all([
+      queryClient.invalidateQueries({ queryKey: ["transactions", user?.id] }),
+      queryClient.invalidateQueries({ queryKey: sourcesQueryKey }),
+    ]);
+  };
   const transactionsQuery = useQuery({
     queryKey,
     queryFn: async () => {

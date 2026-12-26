@@ -11,7 +11,7 @@ import TextField from "@/components/TextField/TextField";
 import { useSources } from "@/hooks/useSources/useSources";
 import { usePaymentMethods } from "@/hooks/usePaymentMethods/usePaymentMethods";
 import { useAuth } from "@/hooks/useAuth/useAuth";
-import { queryKeys } from "@/data/queryClient";
+import { expireInactiveFinances, queryKeys } from "@/data/queryClient";
 import { formatCurrency as money } from "@/utils/formatCurrency/formatCurrency";
 import { ApiError } from "@/services/apiClient/apiClient";
 import { contributionDate, displayDate, investmentTypes, usesReceipt, postInvestment, postLoan, today, type DebitKind, type Direction, type Loan } from "./loans";
@@ -69,11 +69,12 @@ export default function LoanForm({ investments = false, direction, loan, close }
     mutationFn: (body: object) => investments ? postInvestment(body, loan) : postLoan(body, loan),
     onSuccess: async saved => {
       const id = user?.id ?? "anonymous";
+      expireInactiveFinances(client, id);
       client.setQueryData<Loan[]>([investments ? "investments" : "loans", id], current =>
         current?.some(item => item.id === saved.id)
           ? current.map(item => item.id === saved.id ? saved : item)
           : [saved, ...(current ?? [])]);
-      await Promise.all([...(cash && !paymentId ? [queryKeys.paymentMethods(id)] : []), ["transactions"], ["dashboard", id], queryKeys.sources(id),
+      await Promise.all([...(cash && !paymentId ? [queryKeys.paymentMethods(id)] : []), ["transactions", id], ["dashboard", id], queryKeys.sources(id),
         queryKeys.transactionCategories(id), ["schedules", id]].map(queryKey => client.invalidateQueries({ queryKey })));
       close(saved);
     },

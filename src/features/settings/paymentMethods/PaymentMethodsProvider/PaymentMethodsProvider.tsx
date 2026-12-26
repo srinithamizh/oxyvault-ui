@@ -11,7 +11,7 @@ import {
   updatePaymentMethod,
   deletePaymentMethod,
 } from "@/services/paymentMethodsService/paymentMethodsService";
-import { queryKeys } from "@/data/queryClient";
+import { expireInactiveFinances, queryKeys } from "@/data/queryClient";
 import { getSession } from "@/services/sessionState/sessionState";
 import type { PaymentMethod, PaymentMethodInput } from "@/types/transactionOptions";
 
@@ -31,16 +31,21 @@ export default function PaymentMethodsProvider({
     queryKey,
     queryFn: getPaymentMethods,
     enabled: shouldLoad && !isInitializing && user !== null && Boolean(getSession()),
-    staleTime: Infinity,
+    staleTime: 30_000,
     initialData: initialMethods,
     meta: { requiresAuth: true },
   });
+
+  function refreshAfterWrite() {
+    if (user) expireInactiveFinances(queryClient, user.id);
+    return queryClient.invalidateQueries({ queryKey });
+  }
 
   const createMutation = useMutation({
     mutationFn: createPaymentMethod,
     onSuccess: (created) => {
       queryClient.setQueryData<PaymentMethod[]>(queryKey, (current) => [...(current ?? []), created]);
-      return queryClient.invalidateQueries({ queryKey });
+      return refreshAfterWrite();
     },
   });
   const updateMutation = useMutation({
@@ -49,14 +54,14 @@ export default function PaymentMethodsProvider({
       queryClient.setQueryData<PaymentMethod[]>(queryKey, (current) =>
         current?.map((method) => (method.id === updated.id ? updated : method)),
       );
-      return queryClient.invalidateQueries({ queryKey });
+      return refreshAfterWrite();
     },
   });
   const deleteMutation = useMutation({
     mutationFn: deletePaymentMethod,
     onSuccess: (_result, id) => {
       queryClient.setQueryData<PaymentMethod[]>(queryKey, (current) => current?.filter((method) => method.id !== id));
-      return queryClient.invalidateQueries({ queryKey });
+      return refreshAfterWrite();
     },
   });
   const mutationFailed = createMutation.isError || updateMutation.isError || deleteMutation.isError;

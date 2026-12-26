@@ -1,3 +1,4 @@
+import { expireInactiveFinances } from "@/data/queryClient";
 import DateField from "@/components/DateTimePicker/DateField";
 import { useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -50,7 +51,11 @@ export default function ScheduleForm({ close, schedule }: { close: () => void; s
     mutationFn: (body: object) => schedule
       ? apiRequest("/schedules/" + schedule.id, { method: "PUT", body: { runId: schedule.runId, plan: body } })
       : apiRequest("/schedules", { method: "POST", body }),
-    onSuccess: () => { void client.invalidateQueries({ queryKey: ["schedules"] }); close(); },
+    onSuccess: () => {
+      if (user) expireInactiveFinances(client, user.id);
+      void client.invalidateQueries({ queryKey: ["schedules", user?.id] });
+      close();
+    },
   });
   const valid = payment.valid && (automatic || choices.some(c => c.value === selection)) && (frequency !== "WEEKLY" || weekdays !== 0);
   function submit(event: FormEvent<HTMLFormElement>) {

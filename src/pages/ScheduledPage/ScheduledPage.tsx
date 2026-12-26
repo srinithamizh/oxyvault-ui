@@ -1,3 +1,4 @@
+import { expireInactiveFinances } from "@/data/queryClient";
 import { investmentTypes } from "../LendingPage/loans";
 import { useState } from "react";
 import { useSearchParams } from "react-router";
@@ -39,7 +40,10 @@ export default function ScheduledPage() {
   const list = useQuery({ queryKey, queryFn: overview, meta: { requiresAuth: true } });
   const stop = useMutation({
     mutationFn: (id: string) => apiRequest("/schedules/" + id, { method: "DELETE" }),
-    onSuccess: () => client.invalidateQueries({ queryKey }),
+    onSuccess: () => {
+      if (user) expireInactiveFinances(client, user.id);
+      return client.invalidateQueries({ queryKey });
+    },
   });
   return <div className="flex flex-col gap-5">
     <PageHeader title="Scheduled" subtitle="Manage automatic income, expenses and payments."

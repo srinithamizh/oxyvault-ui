@@ -11,7 +11,7 @@ import {
   getCategories,
   updateCategory as updateCategoryRequest,
 } from "@/services/transactionCategoriesService/transactionCategoriesService";
-import { queryKeys } from "@/data/queryClient";
+import { expireInactiveFinances, queryKeys } from "@/data/queryClient";
 import { getSession } from "@/services/sessionState/sessionState";
 import type { TransactionCategory, TransactionCategoryInput } from "@/types/transactionOptions";
 
@@ -33,16 +33,21 @@ export default function TransactionCategoriesProvider({
     queryKey,
     queryFn: getCategories,
     enabled: shouldLoad && !isInitializing && user !== null && Boolean(getSession()),
-    staleTime: Infinity,
+    staleTime: 30_000,
     initialData: initialCategories,
     meta: { requiresAuth: true },
   });
+
+  function refreshAfterWrite() {
+    if (user) expireInactiveFinances(queryClient, user.id);
+    return queryClient.invalidateQueries({ queryKey });
+  }
 
   const createMutation = useMutation({
     mutationFn: createCategory,
     onSuccess: (created) => {
       queryClient.setQueryData<TransactionCategory[]>(queryKey, (current) => [...(current ?? []), created]);
-      return queryClient.invalidateQueries({ queryKey });
+      return refreshAfterWrite();
     },
   });
   const updateMutation = useMutation({
@@ -51,14 +56,14 @@ export default function TransactionCategoriesProvider({
       queryClient.setQueryData<TransactionCategory[]>(queryKey, (current) =>
         current?.map((category) => (category.id === updated.id ? updated : category)),
       );
-      return queryClient.invalidateQueries({ queryKey });
+      return refreshAfterWrite();
     },
   });
   const deleteMutation = useMutation({
     mutationFn: deleteCategory,
     onSuccess: (_result, id) => {
       queryClient.setQueryData<TransactionCategory[]>(queryKey, (current) => current?.filter((category) => category.id !== id));
-      return queryClient.invalidateQueries({ queryKey });
+      return refreshAfterWrite();
     },
   });
   const mutationFailed = createMutation.isError || updateMutation.isError || deleteMutation.isError;

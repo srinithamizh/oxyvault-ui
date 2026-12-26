@@ -116,6 +116,7 @@ it("consumes multiple revisions on one socket without polling and closes on logo
 it("opens one socket in Strict Mode and keeps it during visibility and online events", async () => {
   const client = createQueryClient();
   vi.mocked(openAccountSocket).mockImplementation(() => new Promise(() => {}));
+  vi.mocked(apiRequest).mockResolvedValue({ revision: "0" });
   const { unmount } = renderHook(() => {
     useEffect(() => watchAccount(client, "alice"), []);
   }, { wrapper: StrictMode });
@@ -124,8 +125,111 @@ it("opens one socket in Strict Mode and keeps it during visibility and online ev
   document.dispatchEvent(new Event("visibilitychange"));
   window.dispatchEvent(new Event("online"));
   expect(openAccountSocket).toHaveBeenCalledTimes(1);
+  expect(apiRequest).toHaveBeenCalledTimes(1);
   expect(signal.aborted).toBe(false);
   unmount();
   expect(signal.aborted).toBe(true);
   client.clear();
+});
+
+it("reconciles missed settings edits on focus even when the laptop socket still looks open", async () => {
+  const client = createQueryClient();
+  const keys = ["sources", "paymentMethods", "transactionCategories"];
+  const read = vi.fn(async () => ["mobile edit"]);
+  const views = keys.map(key => new QueryObserver(client, {
+    queryKey: [key, "alice"], initialData: ["original"], staleTime: 30_000, queryFn: read,
+  }));
+  const detach = views.map(view => view.subscribe(() => {}));
+  vi.mocked(openAccountSocket).mockImplementation(() => new Promise(() => {}));
+  vi.mocked(apiRequest).mockResolvedValue({ revision: "1" });
+  const stop = watchAccount(client, "alice");
+  try {
+    await vi.waitFor(() => expect(openAccountSocket).toHaveBeenCalledTimes(1));
+    window.dispatchEvent(new Event("focus"));
+    document.dispatchEvent(new Event("visibilitychange"));
+    await vi.waitFor(() => expect(read).toHaveBeenCalledTimes(3));
+    expect(apiRequest).toHaveBeenCalledTimes(1);
+    expect(apiRequest).toHaveBeenCalledWith("/changes", { signal: expect.any(AbortSignal) });
+    for (const view of views) expect(view.getCurrentResult().data).toEqual(["mobile edit"]);
+    const deliver = vi.mocked(openAccountSocket).mock.calls[0][1];
+    await deliver("2");
+    await deliver("1");
+    await deliver("2");
+    expect(read).toHaveBeenCalledTimes(6);
+    expect(openAccountSocket).toHaveBeenCalledTimes(1);
+  } finally {
+    stop();
+    detach.forEach(off => off());
+    client.clear();
+  }
+});
+
+it("checks one revision for every visible page and skips unchanged data, hidden tabs and logout", async () => {
+  vi.useFakeTimers();
+  const client = createQueryClient();
+  const hidden = vi.spyOn(document, "hidden", "get").mockReturnValue(false);
+  const keys = [
+    ["dashboard", "alice", "UTC"], ["availability", "alice", "2026-12", "UTC"],
+    ["budgets", "alice", "2026-12", "UTC"], ["transactions", "alice", 2, 25, { type: "income" }],
+    ["transfers", "alice"], ["plans", "alice"], ["plans", "alice", "plan1"],
+    ["savings-goals", "alice"], ["savings-goals", "alice", "goal1", 2],
+    ["loans", "alice"], ["investments", "alice"], ["schedules", "alice"],
+    ["schedule-notifications", "alice"], ["favorites", "alice"], ["auditLogs", "alice", "", 0],
+    ["sources", "alice"], ["paymentMethods", "alice"], ["transactionCategories", "alice"],
+  ];
+  const read = vi.fn(async () => "latest");
+  const views = keys.map(queryKey => new QueryObserver(client, {
+    queryKey, initialData: "old", staleTime: Infinity, queryFn: read,
+  }));
+  const detach = views.map(view => view.subscribe(() => {}));
+  vi.mocked(openAccountSocket).mockImplementation(() => new Promise(() => {}));
+  vi.mocked(apiRequest).mockResolvedValue({ revision: "3" });
+  const stop = watchAccount(client, "alice");
+  try {
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(apiRequest).toHaveBeenCalledTimes(1);
+    for (const view of views) expect(view.getCurrentResult().data).toBe("latest");
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(apiRequest).toHaveBeenCalledTimes(2);
+    expect(read).toHaveBeenCalledTimes(keys.length);
+    hidden.mockReturnValue(true);
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(apiRequest).toHaveBeenCalledTimes(2);
+    stop();
+    hidden.mockReturnValue(false);
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(apiRequest).toHaveBeenCalledTimes(2);
+  } finally {
+    stop();
+    hidden.mockRestore();
+    detach.forEach(off => off());
+    client.clear();
+    vi.useRealTimers();
+  }
+});
+
+it("refreshes profile, appearance, admin lists and audit on account-only changes", async () => {
+  const client = createQueryClient();
+  const accountKeys = [["adminUsers", 0, 25], ["adminUsers", "directory"], ["appearance", "alice"], ["auditLogs", "alice", "", 0]];
+  const read = vi.fn(async () => "updated");
+  const views = accountKeys.map(queryKey => new QueryObserver(client, {
+    queryKey, initialData: "old", staleTime: Infinity, queryFn: read,
+  }));
+  const detach = views.map(view => view.subscribe(() => {}));
+  client.setQueryData(["transactions", "alice", 0], []);
+  vi.mocked(openAccountSocket).mockImplementation(() => new Promise(() => {}));
+  vi.mocked(apiRequest).mockResolvedValue({ id: "alice", name: "Alice", role: "ADMIN" });
+  const stop = watchAccount(client, "alice");
+  try {
+    await vi.waitFor(() => expect(openAccountSocket).toHaveBeenCalledTimes(1));
+    const deliver = vi.mocked(openAccountSocket).mock.calls[0][1];
+    await deliver("0.2");
+    expect(client.getQueryData(["auth", "currentUser"])).toMatchObject({ id: "alice", role: "admin" });
+    for (const view of views) expect(view.getCurrentResult().data).toBe("updated");
+    expect(client.getQueryState(["transactions", "alice", 0])?.isInvalidated).toBe(false);
+  } finally {
+    stop();
+    detach.forEach(off => off());
+    client.clear();
+  }
 });

@@ -150,7 +150,7 @@ export default function LendingPage() {
   const { t } = useTranslation();
   const { user } = useAuth();
   const query = useQuery({
-    queryKey: ["loans", user?.id], queryFn: getLoans, staleTime: 60_000, meta: { requiresAuth: true },
+    queryKey: ["loans", user?.id], queryFn: getLoans, meta: { requiresAuth: true },
   });
   const [params] = useSearchParams();
   const id = params.get("loan");
@@ -170,7 +170,7 @@ export default function LendingPage() {
             {sections.map(({ direction, path, label }) => <Route key={path} path={path} element={
               focus && focus.direction !== direction ? <Navigate replace to={redirect} /> : <>
                 {focus && <Link className="text-sm font-semibold text-accent-dark" to={"/credits-debits/" + path}>← All {label.toLowerCase()}</Link>}
-                <LoanSection key={focus?.id ?? direction} direction={direction} focus={focus}
+                <LoanSection key={focus ? focus.id + ":" + (focus.outstanding === 0) : direction} direction={direction} focus={focus}
                   loans={focus ? [focus] : query.data.filter(loan => loan.direction === direction)} />
               </>
             } />)}
@@ -186,7 +186,7 @@ export function InvestmentsPage() {
   const [params] = useSearchParams();
   const id = params.get("loan");
   const query = useQuery({
-    queryKey: ["investments", user?.id], queryFn: getInvestments, staleTime: 60_000, meta: { requiresAuth: true },
+    queryKey: ["investments", user?.id], queryFn: getInvestments, meta: { requiresAuth: true },
   });
   const focus = query.data?.find(item => item.id === id);
   return <div className="flex min-w-0 flex-1 flex-col gap-5">
@@ -195,6 +195,6 @@ export function InvestmentsPage() {
     {query.isError ? <Card role="alert">Couldn’t load investments. <Button variant="ghost" onClick={() => void query.refetch()}>Retry</Button></Card>
       : query.isPending ? <Card role="status">Loading investments…</Card>
       : id && !focus ? <Card>Investment unavailable.</Card>
-      : <LoanSection investments key={focus?.id ?? "portfolio"} direction="DEBIT" focus={focus} loans={focus ? [focus] : query.data} />}
+      : <LoanSection investments key={focus ? focus.id + ":" + (focus.outstanding === 0) : "portfolio"} direction="DEBIT" focus={focus} loans={focus ? [focus] : query.data} />}
   </div>;
 }

@@ -1,6 +1,7 @@
+import { expireInactiveFinances } from "@/data/queryClient";
 import TextField from "@/components/TextField/TextField";
 import { useEffect, useState, type ReactNode } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FiAlertCircle } from "react-icons/fi";
 import { useAuth } from "@/hooks/useAuth/useAuth";
 import Button from "@/components/Button/Button";
@@ -13,6 +14,8 @@ import SourcesProvider from "@/features/settings/sources/SourcesProvider/Sources
 import PaymentMethodsProvider from "@/features/settings/paymentMethods/PaymentMethodsProvider/PaymentMethodsProvider";
 
 function Resolution({ item, count, refresh }: { item: Schedule; count: number; refresh: () => Promise<unknown> }) {
+  const { user } = useAuth();
+  const client = useQueryClient();
   const { plan } = item;
   const variable = item.automatic && plan.action === "CONTRIBUTION" && plan.amount == null;
   const [amount, setAmount] = useState("");
@@ -23,6 +26,7 @@ function Resolution({ item, count, refresh }: { item: Schedule; count: number; r
       method: "POST", body: { decision, runId: item.runId, ...payment.fields,
         ...(variable && decision === "RETRY" ? { amount } : {}) },
     }),
+    onSuccess: () => { if (user) expireInactiveFinances(client, user.id); },
     onSettled: async () => { await refresh(); },
   });
   return <>

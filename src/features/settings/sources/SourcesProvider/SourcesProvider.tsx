@@ -8,7 +8,7 @@ import {
   getSources,
   updateSource as updateSourceRequest,
 } from "@/services/sourcesService/sourcesService";
-import { queryKeys } from "@/data/queryClient";
+import { expireInactiveFinances, queryKeys } from "@/data/queryClient";
 import { getSession } from "@/services/sessionState/sessionState";
 import type { Source, SourceInput } from "@/types/source";
 
@@ -35,16 +35,21 @@ export default function SourcesProvider({
       return [...sources, await createSource({ type: "cash", name: "Cash", balance: 0 })];
     },
     enabled: shouldLoad && !isInitializing && user !== null && Boolean(getSession()),
-    staleTime: Infinity,
+    staleTime: 30_000,
     initialData: initialSources,
     meta: { requiresAuth: true },
   });
+
+  function refreshAfterWrite() {
+    if (user) expireInactiveFinances(queryClient, user.id);
+    return queryClient.invalidateQueries({ queryKey });
+  }
 
   const createMutation = useMutation({
     mutationFn: createSource,
     onSuccess: (created) => {
       queryClient.setQueryData<Source[]>(queryKey, (current) => [...(current ?? []), created]);
-      return queryClient.invalidateQueries({ queryKey });
+      return refreshAfterWrite();
     },
   });
   const updateMutation = useMutation({
@@ -53,14 +58,14 @@ export default function SourcesProvider({
       queryClient.setQueryData<Source[]>(queryKey, (current) =>
         current?.map((source) => (source.id === updated.id ? updated : source)),
       );
-      return queryClient.invalidateQueries({ queryKey });
+      return refreshAfterWrite();
     },
   });
   const deleteMutation = useMutation({
     mutationFn: deleteSource,
     onSuccess: (_result, id) => {
       queryClient.setQueryData<Source[]>(queryKey, (current) => current?.filter((source) => source.id !== id));
-      return queryClient.invalidateQueries({ queryKey });
+      return refreshAfterWrite();
     },
   });
   const mutationFailed = createMutation.isError || updateMutation.isError || deleteMutation.isError;
